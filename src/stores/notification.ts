@@ -7,8 +7,16 @@ import {
   type NotificationItem,
 } from '@/services/notification'
 import { getToken } from '@/utils/auth'
+import { getRuntimeSocketBaseUrl } from '@/utils/requestConfig'
 
 const PAGE_SIZE = 20
+
+const getSocketNamespaceUrl = (namespace: string) => {
+  const socketServerUrl = getRuntimeSocketBaseUrl()
+  if (!socketServerUrl) return namespace
+
+  return `${socketServerUrl.replace(/\/+$/, '')}${namespace}`
+}
 
 type NotificationSocket = Socket<{
   'notification.created': (payload: AdminNotificationPayload) => void
@@ -105,7 +113,7 @@ export const useNotificationStore = defineStore('notification', {
       this.isConnecting = true
       this.connectionError = ''
 
-      notificationSocket = io('/adminNotify', {
+      notificationSocket = io(getSocketNamespaceUrl('/adminNotify'), {
         path: '/socket.io/',
         query: { token },
         transports: ['websocket'],

@@ -255,30 +255,226 @@ body.is-keyboard-open {
   background: #111111;
 }
 
-.settings-menu {
+.settings-dialog-backdrop {
   position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  min-width: 144px;
-  padding: 6px;
-  border: 1px solid rgba(17, 17, 17, 0.06);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.94);
-  box-shadow:
-    0 14px 30px rgba(17, 17, 17, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
-  backdrop-filter: blur(14px) saturate(140%);
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  padding: max(18px, var(--safe-top)) clamp(18px, 6vw, 28px)
+    max(18px, var(--safe-bottom));
+  background: rgba(17, 17, 17, 0.22);
+  -webkit-backdrop-filter: blur(10px) saturate(118%);
+  backdrop-filter: blur(10px) saturate(118%);
 }
 
-.settings-menu-item {
-  width: 100%;
-  min-height: 36px;
+.settings-dialog {
+  width: min(100%, 358px);
+  max-height: min(640px, calc(var(--app-height) - max(36px, var(--safe-top)) - max(36px, var(--safe-bottom))));
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+  border: 1px solid rgba(17, 17, 17, 0.08);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow:
+    0 24px 60px rgba(17, 17, 17, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+
+.settings-dialog-head {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 14px 10px;
+  border-bottom: 1px solid rgba(17, 17, 17, 0.055);
+}
+
+.settings-dialog-title {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 8px;
+  color: #111111;
+}
+
+.settings-dialog-title strong {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-dialog-icon,
+.settings-dialog-close svg {
+  width: 16px;
+  height: 16px;
+}
+
+.settings-dialog-close {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(17, 17, 17, 0.06);
+  border-radius: 999px;
+  color: #111111;
+  background: rgba(247, 247, 248, 0.82);
+  cursor: pointer;
+}
+
+.settings-dialog-close:hover {
+  color: #ffffff;
+  background: #111111;
+}
+
+.request-config-panel {
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px 14px;
+}
+
+.request-config-title {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #111111;
+}
+
+.request-config-title strong {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.request-config-field {
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+}
+
+.request-config-field span,
+.request-config-preview span,
+.request-config-error {
+  color: rgba(17, 17, 17, 0.52);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0;
+  line-height: 1.25;
+}
+
+.request-config-field input {
+  min-width: 0;
+  width: 100%;
+  height: 34px;
   padding: 0 10px;
-  border-radius: 6px;
+  border: 1px solid rgba(17, 17, 17, 0.075);
+  border-radius: 8px;
+  outline: 0;
+  color: #111111;
+  background: rgba(255, 255, 255, 0.84);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+.request-config-field input:focus {
+  border-color: rgba(17, 17, 17, 0.24);
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.03);
+}
+
+.request-config-field input::placeholder {
+  color: rgba(17, 17, 17, 0.28);
+}
+
+.request-config-preview {
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+  padding: 8px 10px;
+  border: 1px solid rgba(17, 17, 17, 0.055);
+  border-radius: 8px;
+  background: rgba(247, 247, 248, 0.72);
+}
+
+.request-config-preview strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: #111111;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0;
+  line-height: 1.35;
+}
+
+.request-config-error {
+  margin: -2px 0 0;
+  color: #ba1e35;
+}
+
+.request-config-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.request-config-action {
+  min-width: 0;
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 10px;
+  border: 1px solid #111111;
+  border-radius: 8px;
+  color: #ffffff;
+  background: #111111;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+
+.request-config-action.is-secondary {
+  color: #111111;
+  background: #ffffff;
+}
+
+.request-config-action:disabled {
+  cursor: default;
+  opacity: 0.48;
+}
+
+.settings-dialog-display-action {
+  width: 100%;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 14px;
+  border-top: 1px solid rgba(17, 17, 17, 0.055);
+  border-radius: 0;
   color: #111111;
   background: transparent;
   font-size: 12px;
@@ -288,8 +484,8 @@ body.is-keyboard-open {
   white-space: nowrap;
 }
 
-.settings-menu-item:hover,
-.settings-menu-item[aria-pressed='true'] {
+.settings-dialog-display-action:hover,
+.settings-dialog-display-action[aria-pressed='true'] {
   color: #ffffff;
   background: #111111;
 }
@@ -2413,18 +2609,20 @@ body.is-keyboard-open .home-indicator {
   height: 18px;
   overflow: hidden;
   border-radius: 999px;
-  --menu-table-progress: 0%;
+  --menu-table-progress: 0;
   background: rgba(17, 17, 17, 0.055);
 }
 
 .menu-delivery-track::before {
   content: '';
   position: absolute;
-  inset: 0 auto 0 0;
-  width: var(--menu-table-progress);
+  inset: 0;
   border-radius: inherit;
   background: linear-gradient(90deg, #d7c078, #e1d59f);
-  transition: width 0.22s ease;
+  transform: scaleX(var(--menu-table-progress));
+  transform-origin: left center;
+  transition: transform 0.22s ease;
+  will-change: transform;
 }
 
 .menu-delivery-track span {
@@ -4301,7 +4499,6 @@ body.is-keyboard-open .home-indicator {
   gap: clamp(7px, 2.3vw, 10px);
   padding: clamp(12px, 3.6vw, 15px) clamp(12px, 3.6vw, 15px) clamp(10px, 3.2vw, 13px);
   border: 1px solid rgba(17, 17, 17, 0.045);
-  border-left: 4px solid #111111;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.83);
   box-shadow:
@@ -4312,19 +4509,24 @@ body.is-keyboard-open .home-indicator {
 }
 
 .orders-card.is-making {
-  border-left-color: #135c43;
+  border-color: rgba(19, 92, 67, 0.24);
+  background: rgba(255, 255, 255, 0.88);
 }
 
 .orders-card.is-live {
-  border-left-color: #111111;
+  border-color: rgba(17, 17, 17, 0.12);
 }
 
 .orders-card.is-pending {
-  border-left-color: #ba1e35;
+  border-color: rgba(186, 30, 53, 0.24);
+  background: rgba(255, 255, 255, 0.9);
 }
 
 .orders-card.is-done {
-  border-left-color: rgba(17, 17, 17, 0.18);
+  border-color: rgba(17, 17, 17, 0.055);
+  box-shadow:
+    0 10px 22px rgba(17, 17, 17, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94);
 }
 
 .orders-card-head {
@@ -7077,6 +7279,14 @@ body.is-keyboard-open .tab-page {
     top: max(14px, var(--safe-top));
     right: clamp(14px, 5vw, 18px);
     left: clamp(14px, 5vw, 18px);
+  }
+
+  .settings-dialog-backdrop {
+    padding: max(14px, var(--safe-top)) 14px max(14px, var(--safe-bottom));
+  }
+
+  .settings-dialog {
+    width: 100%;
   }
 
   .login-content {

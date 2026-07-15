@@ -8,6 +8,10 @@ import axios, {
 } from 'axios'
 import { message, Modal } from 'ant-design-vue'
 import qs from 'qs'
+import {
+  getRuntimeApiBaseUrl,
+  getRuntimeApiPrefix,
+} from '@/utils/requestConfig'
 
 export type ErrorMessageMode = 'none' | 'modal' | 'message' | undefined
 
@@ -31,7 +35,7 @@ export interface HttpRequestOptions {
   isReturnNativeResponse?: boolean
   joinPrefix?: boolean
   apiUrl?: string | (() => string)
-  urlPrefix?: string
+  urlPrefix?: string | (() => string)
   errorMessageMode?: ErrorMessageMode
   joinTime?: boolean
   ignoreCancelToken?: boolean
@@ -42,6 +46,7 @@ export interface HttpRequestOptions {
   headers?: AxiosRequestConfig['headers']
   onServerTimeChange?: (time: number) => void
   withTenant?: boolean
+  withDeviceName?: boolean
 }
 
 export interface AxiosTransform {
@@ -100,7 +105,7 @@ const defaultRequestOptions: HttpRequestOptions = {
 }
 
 const runtimeConfig: RuntimeHttpConfig = {
-  apiUrl: () => globalThis.location?.origin ?? '',
+  apiUrl: getRuntimeApiBaseUrl,
   merchantStorageKey: 'MERCHANT_ID',
   storeStorageKey: 'STORE_ID',
   tokenStorageKey: 'TOKEN_KEY',
@@ -439,14 +444,16 @@ const defaultTransform: AxiosTransform = {
     }
 
     const requestUrl = nextConfig.url ?? ''
-    const urlPrefix = options.joinPrefix === false ? '' : options.urlPrefix
+    const urlPrefix =
+      options.joinPrefix === false ? '' : readConfigValue(options.urlPrefix)
 
     if (requestUrl && !isAbsoluteUrl(requestUrl) && urlPrefix) {
       nextConfig.url = joinUrl(urlPrefix, requestUrl)
     }
 
     const apiUrl = readConfigValue(options.apiUrl ?? runtimeConfig.apiUrl)
-    if (apiUrl && !isAbsoluteUrl(requestUrl)) {
+    const nextRequestUrl = nextConfig.url ?? ''
+    if (apiUrl && !isAbsoluteUrl(nextRequestUrl)) {
       nextConfig.baseURL = apiUrl
     }
 
@@ -504,7 +511,10 @@ const defaultTransform: AxiosTransform = {
       }
     }
 
-    config.headers.set('x-device-name', 'TexasHoldemPokerH5')
+    if (requestOptions?.withDeviceName === true) {
+      config.headers.set('x-device-name', 'TexasHoldemPokerH5')
+    }
+
     return config
   },
   responseInterceptors(response) {
@@ -628,6 +638,6 @@ export const createAxios = (options: Partial<CreateAxiosOptions> = {}) =>
 
 export const basisHttp = createAxios({
   requestOptions: {
-    urlPrefix: '/basic_api',
+    urlPrefix: getRuntimeApiPrefix,
   },
 })

@@ -79,6 +79,9 @@ const getRequestHeaders = (payload: RequestFunctionParams) => {
   return headers
 }
 
+const getRequestMethod = (payload: RequestFunctionParams) =>
+  String(payload.method || 'GET').toUpperCase()
+
 export const createRequestClient =
   (client: RequestClient) =>
   <TResponseData>(
@@ -88,7 +91,7 @@ export const createRequestClient =
     const fetchOptions: AxiosRequestConfig = {
       data: getRequestData(payload),
       headers: getRequestHeaders(payload),
-      method: payload.method,
+      method: getRequestMethod(payload),
       params: getRequestParams(payload),
       url: payload.path,
     }

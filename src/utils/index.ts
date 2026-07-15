@@ -1,3 +1,5 @@
+import { getRuntimeOssBaseUrl } from "@/utils/requestConfig"
+
 export const Global =
 	window ||
 	globalThis ||
@@ -16,6 +18,13 @@ export const normaliseHttpUrl = (url = "") => {
 	return url.replace(/[\/]+[\/]/g, "/").replace(":/", "://")
 }
 
+const getOssBaseUrl = (addOrigin: boolean) => {
+	const configuredOssBaseUrl = getRuntimeOssBaseUrl()
+	if (configuredOssBaseUrl) return configuredOssBaseUrl
+
+	return addOrigin ? `${getGlobalThis().origin}/oss` : "/oss"
+}
+
 /**
  * 标准化 url。仅当路径以 `merchant` 或 `/merchant` 开头时补上 `/oss` 前缀。
  * @param url 路径
@@ -23,10 +32,13 @@ export const normaliseHttpUrl = (url = "") => {
  */
 export const normalizeUrl = (url = "", addOrigin = false) => {
 	const value = String(url ?? "").trim()
+	if (/^\/?oss(\/|$)/.test(value)) {
+		const ossPath = value.replace(/^\/?oss\/?/, "")
+		return normaliseHttpUrl(`${getOssBaseUrl(addOrigin)}/${ossPath}`)
+	}
+
 	if (/^\/?merchant(\/|$)/.test(value)) {
-		return normaliseHttpUrl(
-			`${addOrigin ? getGlobalThis().origin : ""}/oss/${value}`,
-		)
+		return normaliseHttpUrl(`${getOssBaseUrl(addOrigin)}/${value}`)
 	}
 	return normaliseHttpUrl(value)
 }

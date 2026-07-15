@@ -5,6 +5,11 @@ const config: CapacitorConfig = {
   appName: 'Texas Holdem Poker',
   webDir: 'dist',
   bundledWebRuntime: false,
+  plugins: {
+    CapacitorHttp: {
+      enabled: true,
+    },
+  },
 }
 
 export default config

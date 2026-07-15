@@ -186,7 +186,7 @@ const tableProgressPercent = computed(() => {
 })
 
 const tableProgressStyle = computed(() => ({
-  '--menu-table-progress': `${tableProgressPercent.value}%`,
+  '--menu-table-progress': String(tableProgressPercent.value / 100),
 }))
 
 const tableProgressText = computed(() => {

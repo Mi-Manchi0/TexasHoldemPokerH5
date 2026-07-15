@@ -12190,6 +12190,10 @@ export interface PutApiMerchantV1MerchantsPrintReceiptConfigRequest {
        * 字体大小：normal=正常，large=大号，xlarge=特大号；不传按 normal 处理
        */
       fontSize?: string
+      /**
+       * 套餐明细字段列表，item_fields 包含 comboItems 时使用；可选 groupName、dishName、quantity、extraPrice
+       */
+      comboItemFields?: string[]
     }[]
   }[]
 }
@@ -12257,6 +12261,10 @@ export interface PutApiMerchantV1MerchantsPrintReceiptConfigResponse {
          * 字体大小：normal=正常，large=大号，xlarge=特大号；不传按 normal 处理
          */
         fontSize?: string
+        /**
+         * 套餐明细字段列表，item_fields 包含 comboItems 时使用；可选 groupName、dishName、quantity、extraPrice
+         */
+        comboItemFields?: string[]
       }[]
     }[]
     /**
@@ -12397,6 +12405,10 @@ export interface PostApiMerchantV1MerchantsPrintReceiptPreviewRequest {
        * 字体大小：normal=正常，large=大号，xlarge=特大号；不传按 normal 处理
        */
       fontSize?: string
+      /**
+       * 套餐明细字段列表，item_fields 包含 comboItems 时使用；可选 groupName、dishName、quantity、extraPrice
+       */
+      comboItemFields?: string[]
     }[]
   }
 }
@@ -13380,6 +13392,10 @@ export interface GetApiMerchantV1MerchantsByIdPrintReceiptConfigResponse {
          * 字体大小：normal=正常，large=大号，xlarge=特大号；不传按 normal 处理
          */
         fontSize?: string
+        /**
+         * 套餐明细字段列表，item_fields 包含 comboItems 时使用；可选 groupName、dishName、quantity、extraPrice
+         */
+        comboItemFields?: string[]
       }[]
     }[]
     /**
@@ -13808,7 +13824,7 @@ export interface GetApiMerchantV1PrintReceiptTemplateFieldsResponse {
      */
     name?: string
     /**
-     * 字段作用域：receipt=小票主体，item=菜品行
+     * 字段作用域：receipt=小票主体，item=菜品行，comboItem=套餐明细行
      */
     scope?: string
     /**

@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { message } from "ant-design-vue"
-import { Maximize2, Minimize2, Settings } from "lucide-vue-next"
+import {
+	Maximize2,
+	Minimize2,
+	RotateCcw,
+	Save,
+	Server,
+	Settings,
+	X,
+} from "lucide-vue-next"
 import {
 	computed,
 	onBeforeUnmount,
@@ -19,6 +27,17 @@ import {
 	saveLastLoginCredentials,
 } from "@/utils/auth"
 import { normalizeUrl } from "@/utils"
+import {
+	buildRuntimeRequestUrl,
+	clearRuntimeRequestConfig,
+	getDefaultRuntimeRequestConfig,
+	getRuntimeRequestConfig,
+	normalizeApiBaseUrl,
+	normalizeApiPrefix,
+	saveRuntimeRequestConfig,
+	validateRuntimeRequestConfig,
+	type RuntimeRequestConfig,
+} from "@/utils/requestConfig"
 import { useOrgScopeStore } from "@/stores/orgScope"
 import brandMarkUrl from "@/assets/bgc.jpg"
 
@@ -50,12 +69,30 @@ const isFullscreenSupported = ref(false)
 const isImmersiveMode = ref(false)
 const isSettingsOpen = ref(false)
 const normalizedBrandMarkUrl = normalizeUrl(brandMarkUrl)
+const defaultRequestConfig = getDefaultRuntimeRequestConfig()
+const currentRequestConfig = getRuntimeRequestConfig()
+const requestApiBaseUrl = ref(currentRequestConfig.apiBaseUrl)
+const requestApiPrefix = ref(currentRequestConfig.apiPrefix)
+const requestPreviewPath = ref("/api/auth/v1/login")
 
 const isDisplayExpanded = computed(
 	() => isFullscreen.value || isImmersiveMode.value,
 )
 const fullscreenLabel = computed(() =>
 	isDisplayExpanded.value ? "退出全屏" : "全屏展示",
+)
+const requestConfigDraft = computed<RuntimeRequestConfig>(() => ({
+	apiBaseUrl: requestApiBaseUrl.value,
+	apiPrefix: requestApiPrefix.value,
+}))
+const requestConfigError = computed(() =>
+	validateRuntimeRequestConfig(requestConfigDraft.value),
+)
+const requestPreviewUrl = computed(() =>
+	buildRuntimeRequestUrl(
+		requestConfigDraft.value,
+		requestPreviewPath.value || "/api/auth/v1/login",
+	),
 )
 const getSafeRedirect = (redirect: unknown) => {
 	if (typeof redirect !== "string") return "/"
@@ -68,7 +105,10 @@ const loginRedirect = computed(() =>
 )
 
 const loginWithPassword = (requestData: PostApiAuthV1LoginRequest) =>
-	postApiAuthV1Login(requestData, { withToken: false })
+	postApiAuthV1Login(requestData, {
+		withTenant: false,
+		withToken: false,
+	})
 
 const handleLogin = async () => {
 	const phone = loginAccount.value.trim()
@@ -204,6 +244,45 @@ const toggleSettings = () => {
 	isSettingsOpen.value = !isSettingsOpen.value
 }
 
+const closeSettingsModal = () => {
+	isSettingsOpen.value = false
+}
+
+const normalizeRequestConfigForm = () => {
+	requestApiBaseUrl.value = normalizeApiBaseUrl(requestApiBaseUrl.value)
+	requestApiPrefix.value = normalizeApiPrefix(requestApiPrefix.value)
+}
+
+const handleSaveRequestConfig = () => {
+	normalizeRequestConfigForm()
+
+	const error = requestConfigError.value
+	if (error) {
+		message.warning(error)
+		return
+	}
+
+	try {
+		const nextConfig = saveRuntimeRequestConfig(requestConfigDraft.value)
+		requestApiBaseUrl.value = nextConfig.apiBaseUrl
+		requestApiPrefix.value = nextConfig.apiPrefix
+		message.success("请求配置已保存")
+	} catch {
+		message.error("请求配置保存失败，请检查浏览器存储权限")
+	}
+}
+
+const handleResetRequestConfig = () => {
+	try {
+		const nextConfig = clearRuntimeRequestConfig()
+		requestApiBaseUrl.value = nextConfig.apiBaseUrl
+		requestApiPrefix.value = nextConfig.apiPrefix
+		message.success("已恢复默认请求配置")
+	} catch {
+		message.error("默认配置恢复失败，请检查浏览器存储权限")
+	}
+}
+
 onMounted(() => {
 	syncFullscreenSupport()
 	syncFullscreenState()
@@ -265,34 +344,126 @@ onBeforeUnmount(() => {
 						class="settings-button"
 						type="button"
 						aria-label="设置"
+						aria-haspopup="dialog"
 						:aria-expanded="isSettingsOpen"
 						@click="toggleSettings"
 					>
 						<Settings />
 					</button>
-
-					<div
-						v-if="isSettingsOpen"
-						class="settings-menu"
-						role="menu"
-					>
-						<button
-							class="settings-menu-item"
-							type="button"
-							role="menuitem"
-							:aria-pressed="isDisplayExpanded"
-							@click="toggleFullscreen"
-						>
-							<Minimize2
-								v-if="isDisplayExpanded"
-								class="settings-menu-icon"
-							/>
-							<Maximize2 v-else class="settings-menu-icon" />
-							<span>{{ fullscreenLabel }}</span>
-						</button>
-					</div>
 				</div>
 			</nav>
+
+			<div
+				v-if="isSettingsOpen"
+				class="settings-dialog-backdrop"
+				@click.self="closeSettingsModal"
+			>
+				<section
+					class="settings-dialog"
+					role="dialog"
+					aria-modal="true"
+					aria-label="登录设置"
+				>
+					<header class="settings-dialog-head">
+						<div class="settings-dialog-title">
+							<Settings class="settings-dialog-icon" />
+							<strong>登录设置</strong>
+						</div>
+
+						<button
+							class="settings-dialog-close"
+							type="button"
+							aria-label="关闭设置"
+							@click="closeSettingsModal"
+						>
+							<X />
+						</button>
+					</header>
+
+					<section class="request-config-panel" aria-label="请求配置">
+						<div class="request-config-title">
+							<Server class="settings-menu-icon" />
+							<strong>请求配置</strong>
+						</div>
+
+						<label class="request-config-field">
+							<span>请求地址</span>
+							<input
+								v-model="requestApiBaseUrl"
+								type="url"
+								:placeholder="defaultRequestConfig.apiBaseUrl"
+								@blur="normalizeRequestConfigForm"
+							/>
+						</label>
+
+						<label class="request-config-field">
+							<span>请求前缀</span>
+							<input
+								v-model="requestApiPrefix"
+								type="text"
+								:placeholder="defaultRequestConfig.apiPrefix || '/'"
+								@blur="normalizeRequestConfigForm"
+							/>
+						</label>
+
+						<label class="request-config-field">
+							<span>预览路径</span>
+							<input
+								v-model="requestPreviewPath"
+								type="text"
+								placeholder="/api/auth/v1/login"
+							/>
+						</label>
+
+						<div class="request-config-preview">
+							<span>预览</span>
+							<strong>{{ requestPreviewUrl }}</strong>
+						</div>
+
+						<p
+							v-if="requestConfigError"
+							class="request-config-error"
+						>
+							{{ requestConfigError }}
+						</p>
+
+						<div class="request-config-actions">
+							<button
+								class="request-config-action is-secondary"
+								type="button"
+								@click="handleResetRequestConfig"
+							>
+								<RotateCcw class="settings-menu-icon" />
+								<span>默认</span>
+							</button>
+
+							<button
+								class="request-config-action"
+								type="button"
+								:disabled="Boolean(requestConfigError)"
+								@click="handleSaveRequestConfig"
+							>
+								<Save class="settings-menu-icon" />
+								<span>保存</span>
+							</button>
+						</div>
+					</section>
+
+					<button
+						class="settings-dialog-display-action"
+						type="button"
+						:aria-pressed="isDisplayExpanded"
+						@click="toggleFullscreen"
+					>
+						<Minimize2
+							v-if="isDisplayExpanded"
+							class="settings-menu-icon"
+						/>
+						<Maximize2 v-else class="settings-menu-icon" />
+						<span>{{ fullscreenLabel }}</span>
+					</button>
+				</section>
+			</div>
 
 			<div class="login-content">
 				<div class="brand-lockup">
