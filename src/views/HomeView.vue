@@ -20,6 +20,7 @@ import brandMarkUrl from '@/assets/bgc.jpg'
 import TableSeatPicker from '@/components/TableSeatPicker.vue'
 import {
   getApiOrderV1Orders,
+  postApiCouponV1MemberCouponsUse,
   postApiTableV1ReservationsArrive,
   type GetApiOrderV1OrdersResponse,
   type PostApiStoreV1BusinessCurrentResponse,
@@ -28,7 +29,11 @@ import { useOrgScopeStore } from '@/stores/orgScope'
 import type { OrgScopeSelection } from '@/stores/orgScope'
 import { useTableSeatStore } from '@/stores/tableSeat'
 import { normalizeUrl } from '@/utils'
-import { decodeQrFromImage, resolveArriveVerifyFromRaw } from '@/utils/arriveVerify'
+import {
+  decodeQrFromImage,
+  resolveArriveVerifyFromRaw,
+  type VerifyBusinessType,
+} from '@/utils/arriveVerify'
 import { getUserInfo, refreshUserInfo, type AuthUserInfo } from '@/utils/auth'
 
 type ApiOrder = NonNullable<GetApiOrderV1OrdersResponse['orders']>[number]
@@ -86,6 +91,7 @@ const isArriveVerifyCardOpen = ref(false)
 const isArriveManualOpen = ref(false)
 const isArriveScannerOpen = ref(false)
 const arriveVerifyCode = ref('')
+const arriveManualVerifyType = ref<VerifyBusinessType>('arrive')
 const arriveScanMessage = ref('')
 const arriveScanning = ref(false)
 const arriveImageScanning = ref(false)
@@ -224,6 +230,7 @@ const resetArriveVerifyCard = () => {
   stopArriveScanner()
   isArriveScannerOpen.value = false
   arriveVerifyCode.value = ''
+  arriveManualVerifyType.value = 'arrive'
   arriveScanMessage.value = ''
   isArriveManualOpen.value = false
 }
@@ -393,7 +400,11 @@ const refreshHomeAfterArriveVerify = async () => {
   void loadLatestOrder()
 }
 
-const submitArriveVerify = async (rawValue?: string, preferredStoreId?: string) => {
+const submitArriveVerify = async (
+  rawValue?: string,
+  preferredStoreId?: string,
+  selectedBusinessType?: VerifyBusinessType,
+) => {
   if (!ensureArriveVerifyScope() || arriveVerifying.value) return
 
   const resolved = resolveArriveRawValue(rawValue ?? arriveVerifyCode.value)
@@ -410,7 +421,7 @@ const submitArriveVerify = async (rawValue?: string, preferredStoreId?: string) 
   }
 
   if (resolved.storeId && !switchArriveStore(resolved.storeId)) {
-    arriveScanMessage.value = '该预约商户/门店不在操作权限内'
+    arriveScanMessage.value = '该核验码的商户/门店不在操作权限内'
     message.warning(arriveScanMessage.value)
     return
   }
@@ -422,25 +433,42 @@ const submitArriveVerify = async (rawValue?: string, preferredStoreId?: string) 
   }
 
   arriveVerifying.value = true
-  arriveVerifyCode.value = resolved.reservationId
-  arriveScanMessage.value = '正在核验到店'
+  arriveVerifyCode.value = resolved.businessId
+  const businessType = selectedBusinessType || resolved.businessType
+  const isGiftCoupon = businessType === 'giftCoupon'
+  arriveScanMessage.value = isGiftCoupon ? '正在核销礼品券' : '正在核验到店'
 
   try {
-    await postApiTableV1ReservationsArrive(
-      { id: resolved.reservationId },
-      {
-        errorMessageMode: 'none',
-        headers: {
-          'x-store-id': verifyStoreId,
-        },
+    const requestOptions = {
+      errorMessageMode: 'none' as const,
+      headers: {
+        'x-store-id': verifyStoreId,
       },
-    )
-    message.success('到店核验成功')
+    }
+
+    if (isGiftCoupon) {
+      await postApiCouponV1MemberCouponsUse(
+        {
+          memberCouponId: resolved.businessId,
+          operatorId: normalizeText(userInfo.value?.id) || undefined,
+          remark: '首页扫码核销',
+        },
+        requestOptions,
+      )
+    } else {
+      await postApiTableV1ReservationsArrive(
+        { id: resolved.businessId },
+        requestOptions,
+      )
+    }
+    message.success(isGiftCoupon ? '礼品券核销成功' : '到店核验成功')
     isArriveVerifyCardOpen.value = false
     resetArriveVerifyCard()
     await refreshHomeAfterArriveVerify()
   } catch {
-    arriveScanMessage.value = '到店核验失败，请确认核验码是否有效'
+    arriveScanMessage.value = isGiftCoupon
+      ? '礼品券核销失败，请确认礼品券是否有效'
+      : '到店核验失败，请确认核验码是否有效'
     message.error(arriveScanMessage.value)
   } finally {
     arriveVerifying.value = false
@@ -461,14 +489,14 @@ const resolveArriveScannedValue = (rawValue: string) => {
   }
 
   if (resolved.storeId && !switchArriveStore(resolved.storeId)) {
-    arriveScanMessage.value = '该预约商户/门店不在操作权限内'
+    arriveScanMessage.value = '该核验码的商户/门店不在操作权限内'
     message.warning(arriveScanMessage.value)
     return true
   }
 
-  arriveVerifyCode.value = resolved.reservationId
-  arriveScanMessage.value = '已识别核验码'
-  void submitArriveVerify(resolved.reservationId, resolved.storeId)
+  arriveVerifyCode.value = resolved.businessId
+  arriveScanMessage.value = resolved.businessType === 'giftCoupon' ? '已识别礼品券' : '已识别预约核验码'
+  void submitArriveVerify(rawValue, resolved.storeId)
   return true
 }
 
@@ -1185,7 +1213,7 @@ const selectScope = (merchantId?: string, storeId?: string) => {
           <QrcodeOutlined class="home-action-icon" />
           <span>VERIFY</span>
           <strong>核验</strong>
-          <small>预约到店</small>
+          <small>预约 / 礼品券</small>
         </button>
 
         <div
@@ -1323,7 +1351,7 @@ const selectScope = (merchantId?: string, storeId?: string) => {
       <form
         id="home-arrive-manual-dialog"
         class="home-arrive-manual home-arrive-manual-dialog"
-        @submit.prevent="submitArriveVerify()"
+        @submit.prevent="submitArriveVerify(undefined, undefined, arriveManualVerifyType)"
       >
         <header class="home-arrive-manual-head">
           <p>VERIFY CODE</p>
@@ -1336,10 +1364,24 @@ const selectScope = (merchantId?: string, storeId?: string) => {
             v-model="arriveVerifyCode"
             ref="arriveManualInputRef"
             autocomplete="off"
-            placeholder="输入预约 ID 或完整核验内容"
+            :placeholder="arriveManualVerifyType === 'giftCoupon' ? '输入礼品券券码' : '输入预约 ID 或核验码'"
             :disabled="arriveVerifying"
           />
         </label>
+
+        <fieldset class="home-arrive-type-field" :disabled="arriveVerifying">
+          <legend>核验类型</legend>
+          <div class="home-arrive-type-options">
+            <label :class="{ 'is-active': arriveManualVerifyType === 'arrive' }">
+              <input v-model="arriveManualVerifyType" type="radio" value="arrive" />
+              <span>预约到店</span>
+            </label>
+            <label :class="{ 'is-active': arriveManualVerifyType === 'giftCoupon' }">
+              <input v-model="arriveManualVerifyType" type="radio" value="giftCoupon" />
+              <span>礼品券</span>
+            </label>
+          </div>
+        </fieldset>
 
         <button
           class="home-arrive-submit"
@@ -1347,7 +1389,7 @@ const selectScope = (merchantId?: string, storeId?: string) => {
           :disabled="arriveVerifying"
         >
           <CheckCircleFilled />
-          <span>{{ arriveVerifying ? '核验中' : '确认核验' }}</span>
+          <span>{{ arriveVerifying ? '核验中' : arriveManualVerifyType === 'giftCoupon' ? '确认核销' : '确认核验' }}</span>
         </button>
 
         <p v-if="arriveScanMessage" class="home-arrive-message">

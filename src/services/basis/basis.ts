@@ -27840,4 +27840,2165 @@ export const getApiNotificationV1SceneConfigOverview = /*#__PURE__*/ (
 
 getApiNotificationV1SceneConfigOverview.requestConfig = getApiNotificationV1SceneConfigOverviewRequestConfig
 
+/**
+ * 接口 查询会员券列表 的 **请求类型**
+ *
+ * @分类 CouponService
+ * @请求头 `GET /api/coupon/v1/memberCoupons`
+ */
+export interface GetApiCouponV1MemberCouponsRequest {
+  /**
+   * 页码
+   */
+  'pageRequest.page'?: number
+  /**
+   * 每页数量
+   */
+  'pageRequest.pageSize'?: number
+  /**
+   * 商户ID
+   */
+  merchantId?: string
+  /**
+   * 会员ID
+   */
+  memberId?: string
+  /**
+   * 优惠券模板ID
+   */
+  templateId?: string
+  /**
+   * 状态筛选：available=可用，locked=已锁定，used=已使用，expired=已过期，voided=已作废
+   */
+  status?: string
+  /**
+   * 券码
+   */
+  couponCode?: string
+}
+
+/**
+ * 接口 查询会员券列表 的 **返回类型**
+ *
+ * @分类 CouponService
+ * @请求头 `GET /api/coupon/v1/memberCoupons`
+ */
+export interface GetApiCouponV1MemberCouponsResponse {
+  /**
+   * 会员券列表
+   */
+  coupons?: {
+    /**
+     * 会员券ID
+     */
+    id?: string
+    /**
+     * 商户ID
+     */
+    merchantId?: string
+    /**
+     * 会员ID
+     */
+    memberId?: string
+    /**
+     * 优惠券模板ID
+     */
+    templateId?: string
+    /**
+     * 唯一券码
+     */
+    couponCode?: string
+    /**
+     * 状态：available=可用，locked=已锁定，used=已使用，expired=已过期，voided=已作废。
+     */
+    status?: string
+    /**
+     * 来源：claim=会员领取，manual=后台发放，checkin=签到，system=系统。
+     */
+    source?: string
+    /**
+     * 操作人ID
+     */
+    operatorId?: string
+    /**
+     * 作废原因
+     */
+    voidReason?: string
+    /**
+     * 锁定订单ID
+     */
+    lockedOrderId?: string
+    /**
+     * 锁定时间
+     */
+    lockedAt?: string
+    /**
+     * 核销订单ID
+     */
+    usedOrderId?: string
+    /**
+     * 核销时间
+     */
+    usedAt?: string
+    /**
+     * 领取或发放时间
+     */
+    claimedAt?: string
+    /**
+     * 有效期开始时间
+     */
+    validStartAt?: string
+    /**
+     * 有效期结束时间
+     */
+    validEndAt?: string
+    /**
+     * CouponTemplate 商户级优惠券模板。
+     */
+    template?: {
+      /**
+       * 优惠券模板ID
+       */
+      id?: string
+      /**
+       * 商户ID
+       */
+      merchantId?: string
+      /**
+       * 优惠券名称
+       */
+      name?: string
+      /**
+       * 优惠券说明
+       */
+      description?: string
+      /**
+       * 券类型：amount=满减券，discount=折扣券，gift=礼品券。
+       */
+      couponType?: string
+      /**
+       * 使用门槛金额（分）
+       */
+      thresholdAmount?: string
+      /**
+       * 优惠金额（分）
+       */
+      discountAmount?: string
+      /**
+       * 折扣率，9000表示9折
+       */
+      discountRate?: number
+      /**
+       * 折扣封顶金额（分）
+       */
+      maxDiscountAmount?: string
+      /**
+       * 总库存，0表示不限量
+       */
+      totalStock?: number
+      /**
+       * 已发放数量
+       */
+      issuedStock?: number
+      /**
+       * 已核销数量
+       */
+      usedStock?: number
+      /**
+       * 每人限领数量
+       */
+      perMemberLimit?: number
+      /**
+       * 领取开始时间
+       */
+      claimStartAt?: string
+      /**
+       * 领取结束时间
+       */
+      claimEndAt?: string
+      /**
+       * 使用开始时间
+       */
+      useStartAt?: string
+      /**
+       * 使用结束时间
+       */
+      useEndAt?: string
+      /**
+       * 领取后有效天数，0表示固定有效期
+       */
+      validDays?: number
+      /**
+       * 是否允许与自动促销同用
+       */
+      allowWithPromotion?: boolean
+      /**
+       * 优先级，数值越大越优先
+       */
+      priority?: number
+      /**
+       * 状态：1=启用，2=禁用。
+       */
+      status?: number
+      /**
+       * 适用范围列表
+       */
+      scopes?: {
+        /**
+         * 范围类型：store=门店，dish=菜品，category=分类。未配置 store 范围表示商户全部门店可用。
+         */
+        scopeType?: string
+        /**
+         * 范围对象ID
+         */
+        refId?: string
+        /**
+         * 范围对象名称
+         */
+        refName?: string
+      }[]
+      /**
+       * MerchantDisplayInfo 商户通用展示信息。
+       */
+      merchant?: {
+        /**
+         * 商户ID
+         */
+        id?: string
+        /**
+         * 商户名称
+         */
+        name?: string
+        /**
+         * 商户logo URL
+         */
+        logo?: string
+      }
+    }
+    /**
+     * MemberDisplayInfo 会员通用展示信息。
+     */
+    member?: {
+      /**
+       * 会员ID
+       */
+      id?: string
+      /**
+       * 会员展示名称
+       */
+      name?: string
+      /**
+       * 会员头像URL
+       */
+      avatarUrl?: string
+      /**
+       * 会员手机号
+       */
+      phone?: string
+    }
+  }[]
+  /**
+   * PageReply 分页响应数据。
+   */
+  pageReply?: {
+    /**
+     * 总数
+     */
+    total?: number
+    /**
+     * 当前页码
+     */
+    page?: number
+    /**
+     * 每页数量
+     */
+    pageSize?: number
+  }
+}
+
+/**
+ * 接口 查询会员券列表 的 **请求配置的类型**
+ *
+ * @分类 CouponService
+ * @请求头 `GET /api/coupon/v1/memberCoupons`
+ */
+type GetApiCouponV1MemberCouponsRequestConfig = Readonly<
+  RequestConfig<
+    '',
+    '',
+    '',
+    '/api/coupon/v1/memberCoupons',
+    undefined,
+    string,
+    'pageRequest.page' | 'pageRequest.pageSize' | 'merchantId' | 'memberId' | 'templateId' | 'status' | 'couponCode',
+    false
+  >
+>
+
+/**
+ * 接口 查询会员券列表 的 **请求配置**
+ *
+ * @分类 CouponService
+ * @请求头 `GET /api/coupon/v1/memberCoupons`
+ */
+const getApiCouponV1MemberCouponsRequestConfig: GetApiCouponV1MemberCouponsRequestConfig = /*#__PURE__*/ {
+  mockUrl: mockUrl,
+  devUrl: devUrl,
+  prodUrl: prodUrl,
+  path: '/api/coupon/v1/memberCoupons',
+  method: Method.GET,
+  requestHeaders: {},
+  requestBodyType: RequestBodyType.query,
+  responseBodyType: ResponseBodyType.json,
+  dataKey: dataKey,
+  paramNames: [],
+  queryNames: [
+    'pageRequest.page',
+    'pageRequest.pageSize',
+    'merchantId',
+    'memberId',
+    'templateId',
+    'status',
+    'couponCode',
+  ],
+  requestDataOptional: false,
+  requestDataJsonSchema: {},
+  responseDataJsonSchema: {},
+  requestFunctionName: 'getApiCouponV1MemberCoupons',
+  queryStringArrayFormat: QueryStringArrayFormat.repeat,
+  extraInfo: {},
+}
+
+/**
+ * 接口 查询会员券列表 的 **请求函数**
+ *
+ * @分类 CouponService
+ * @请求头 `GET /api/coupon/v1/memberCoupons`
+ */
+export const getApiCouponV1MemberCoupons = /*#__PURE__*/ (
+  requestData: GetApiCouponV1MemberCouponsRequest,
+  ...args: UserRequestRestArgs
+) => {
+  return request<GetApiCouponV1MemberCouponsResponse>(
+    prepare(getApiCouponV1MemberCouponsRequestConfig, requestData),
+    ...args,
+  )
+}
+
+getApiCouponV1MemberCoupons.requestConfig = getApiCouponV1MemberCouponsRequestConfig
+
+/**
+ * 接口 批量作废会员券 的 **请求类型**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/memberCoupons/batchVoid`
+ */
+export interface PostApiCouponV1MemberCouponsBatchVoidRequest {
+  /**
+   * 会员券ID列表
+   */
+  memberCouponIds?: string[]
+  /**
+   * 操作人ID
+   */
+  operatorId?: string
+  /**
+   * 作废原因
+   */
+  voidReason?: string
+}
+
+/**
+ * 接口 批量作废会员券 的 **返回类型**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/memberCoupons/batchVoid`
+ */
+export interface PostApiCouponV1MemberCouponsBatchVoidResponse {
+  /**
+   * 逐条处理结果
+   */
+  results?: {
+    /**
+     * 会员券ID
+     */
+    memberCouponId?: string
+    /**
+     * 是否成功
+     */
+    success?: boolean
+    /**
+     * 失败原因
+     */
+    reason?: string
+  }[]
+}
+
+/**
+ * 接口 批量作废会员券 的 **请求配置的类型**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/memberCoupons/batchVoid`
+ */
+type PostApiCouponV1MemberCouponsBatchVoidRequestConfig = Readonly<
+  RequestConfig<'', '', '', '/api/coupon/v1/memberCoupons/batchVoid', undefined, string, string, false>
+>
+
+/**
+ * 接口 批量作废会员券 的 **请求配置**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/memberCoupons/batchVoid`
+ */
+const postApiCouponV1MemberCouponsBatchVoidRequestConfig: PostApiCouponV1MemberCouponsBatchVoidRequestConfig =
+  /*#__PURE__*/ {
+    mockUrl: mockUrl,
+    devUrl: devUrl,
+    prodUrl: prodUrl,
+    path: '/api/coupon/v1/memberCoupons/batchVoid',
+    method: Method.POST,
+    requestHeaders: {},
+    requestBodyType: RequestBodyType.json,
+    responseBodyType: ResponseBodyType.json,
+    dataKey: dataKey,
+    paramNames: [],
+    queryNames: [],
+    requestDataOptional: false,
+    requestDataJsonSchema: {},
+    responseDataJsonSchema: {},
+    requestFunctionName: 'postApiCouponV1MemberCouponsBatchVoid',
+    queryStringArrayFormat: QueryStringArrayFormat.repeat,
+    extraInfo: {},
+  }
+
+/**
+ * 接口 批量作废会员券 的 **请求函数**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/memberCoupons/batchVoid`
+ */
+export const postApiCouponV1MemberCouponsBatchVoid = /*#__PURE__*/ (
+  requestData: PostApiCouponV1MemberCouponsBatchVoidRequest,
+  ...args: UserRequestRestArgs
+) => {
+  return request<PostApiCouponV1MemberCouponsBatchVoidResponse>(
+    prepare(postApiCouponV1MemberCouponsBatchVoidRequestConfig, requestData),
+    ...args,
+  )
+}
+
+postApiCouponV1MemberCouponsBatchVoid.requestConfig = postApiCouponV1MemberCouponsBatchVoidRequestConfig
+
+/**
+ * 接口 后台手动发券 的 **请求类型**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/memberCoupons/issue`
+ */
+export interface PostApiCouponV1MemberCouponsIssueRequest {
+  /**
+   * 优惠券模板ID
+   */
+  templateId?: string
+  /**
+   * 商户ID
+   */
+  merchantId?: string
+  /**
+   * 会员ID
+   */
+  memberId?: string
+  /**
+   * 发放数量
+   */
+  quantity?: number
+  /**
+   * 操作人ID
+   */
+  operatorId?: string
+  /**
+   * 发放备注
+   */
+  remark?: string
+}
+
+/**
+ * 接口 后台手动发券 的 **返回类型**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/memberCoupons/issue`
+ */
+export interface PostApiCouponV1MemberCouponsIssueResponse {
+  /**
+   * 已发放会员券列表
+   */
+  coupons?: {
+    /**
+     * 会员券ID
+     */
+    id?: string
+    /**
+     * 商户ID
+     */
+    merchantId?: string
+    /**
+     * 会员ID
+     */
+    memberId?: string
+    /**
+     * 优惠券模板ID
+     */
+    templateId?: string
+    /**
+     * 唯一券码
+     */
+    couponCode?: string
+    /**
+     * 状态：available=可用，locked=已锁定，used=已使用，expired=已过期，voided=已作废。
+     */
+    status?: string
+    /**
+     * 来源：claim=会员领取，manual=后台发放，checkin=签到，system=系统。
+     */
+    source?: string
+    /**
+     * 操作人ID
+     */
+    operatorId?: string
+    /**
+     * 作废原因
+     */
+    voidReason?: string
+    /**
+     * 锁定订单ID
+     */
+    lockedOrderId?: string
+    /**
+     * 锁定时间
+     */
+    lockedAt?: string
+    /**
+     * 核销订单ID
+     */
+    usedOrderId?: string
+    /**
+     * 核销时间
+     */
+    usedAt?: string
+    /**
+     * 领取或发放时间
+     */
+    claimedAt?: string
+    /**
+     * 有效期开始时间
+     */
+    validStartAt?: string
+    /**
+     * 有效期结束时间
+     */
+    validEndAt?: string
+    /**
+     * CouponTemplate 商户级优惠券模板。
+     */
+    template?: {
+      /**
+       * 优惠券模板ID
+       */
+      id?: string
+      /**
+       * 商户ID
+       */
+      merchantId?: string
+      /**
+       * 优惠券名称
+       */
+      name?: string
+      /**
+       * 优惠券说明
+       */
+      description?: string
+      /**
+       * 券类型：amount=满减券，discount=折扣券，gift=礼品券。
+       */
+      couponType?: string
+      /**
+       * 使用门槛金额（分）
+       */
+      thresholdAmount?: string
+      /**
+       * 优惠金额（分）
+       */
+      discountAmount?: string
+      /**
+       * 折扣率，9000表示9折
+       */
+      discountRate?: number
+      /**
+       * 折扣封顶金额（分）
+       */
+      maxDiscountAmount?: string
+      /**
+       * 总库存，0表示不限量
+       */
+      totalStock?: number
+      /**
+       * 已发放数量
+       */
+      issuedStock?: number
+      /**
+       * 已核销数量
+       */
+      usedStock?: number
+      /**
+       * 每人限领数量
+       */
+      perMemberLimit?: number
+      /**
+       * 领取开始时间
+       */
+      claimStartAt?: string
+      /**
+       * 领取结束时间
+       */
+      claimEndAt?: string
+      /**
+       * 使用开始时间
+       */
+      useStartAt?: string
+      /**
+       * 使用结束时间
+       */
+      useEndAt?: string
+      /**
+       * 领取后有效天数，0表示固定有效期
+       */
+      validDays?: number
+      /**
+       * 是否允许与自动促销同用
+       */
+      allowWithPromotion?: boolean
+      /**
+       * 优先级，数值越大越优先
+       */
+      priority?: number
+      /**
+       * 状态：1=启用，2=禁用。
+       */
+      status?: number
+      /**
+       * 适用范围列表
+       */
+      scopes?: {
+        /**
+         * 范围类型：store=门店，dish=菜品，category=分类。未配置 store 范围表示商户全部门店可用。
+         */
+        scopeType?: string
+        /**
+         * 范围对象ID
+         */
+        refId?: string
+        /**
+         * 范围对象名称
+         */
+        refName?: string
+      }[]
+      /**
+       * MerchantDisplayInfo 商户通用展示信息。
+       */
+      merchant?: {
+        /**
+         * 商户ID
+         */
+        id?: string
+        /**
+         * 商户名称
+         */
+        name?: string
+        /**
+         * 商户logo URL
+         */
+        logo?: string
+      }
+    }
+    /**
+     * MemberDisplayInfo 会员通用展示信息。
+     */
+    member?: {
+      /**
+       * 会员ID
+       */
+      id?: string
+      /**
+       * 会员展示名称
+       */
+      name?: string
+      /**
+       * 会员头像URL
+       */
+      avatarUrl?: string
+      /**
+       * 会员手机号
+       */
+      phone?: string
+    }
+  }[]
+}
+
+/**
+ * 接口 后台手动发券 的 **请求配置的类型**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/memberCoupons/issue`
+ */
+type PostApiCouponV1MemberCouponsIssueRequestConfig = Readonly<
+  RequestConfig<'', '', '', '/api/coupon/v1/memberCoupons/issue', undefined, string, string, false>
+>
+
+/**
+ * 接口 后台手动发券 的 **请求配置**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/memberCoupons/issue`
+ */
+const postApiCouponV1MemberCouponsIssueRequestConfig: PostApiCouponV1MemberCouponsIssueRequestConfig = /*#__PURE__*/ {
+  mockUrl: mockUrl,
+  devUrl: devUrl,
+  prodUrl: prodUrl,
+  path: '/api/coupon/v1/memberCoupons/issue',
+  method: Method.POST,
+  requestHeaders: {},
+  requestBodyType: RequestBodyType.json,
+  responseBodyType: ResponseBodyType.json,
+  dataKey: dataKey,
+  paramNames: [],
+  queryNames: [],
+  requestDataOptional: false,
+  requestDataJsonSchema: {},
+  responseDataJsonSchema: {},
+  requestFunctionName: 'postApiCouponV1MemberCouponsIssue',
+  queryStringArrayFormat: QueryStringArrayFormat.repeat,
+  extraInfo: {},
+}
+
+/**
+ * 接口 后台手动发券 的 **请求函数**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/memberCoupons/issue`
+ */
+export const postApiCouponV1MemberCouponsIssue = /*#__PURE__*/ (
+  requestData: PostApiCouponV1MemberCouponsIssueRequest,
+  ...args: UserRequestRestArgs
+) => {
+  return request<PostApiCouponV1MemberCouponsIssueResponse>(
+    prepare(postApiCouponV1MemberCouponsIssueRequestConfig, requestData),
+    ...args,
+  )
+}
+
+postApiCouponV1MemberCouponsIssue.requestConfig = postApiCouponV1MemberCouponsIssueRequestConfig
+
+/**
+ * 接口 后台手动核销会员券 的 **请求类型**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/memberCoupons/use`
+ */
+export interface PostApiCouponV1MemberCouponsUseRequest {
+  /**
+   * 会员券ID，仅支持礼品券
+   */
+  memberCouponId?: string
+  /**
+   * 操作人ID
+   */
+  operatorId?: string
+  /**
+   * 核销备注
+   */
+  remark?: string
+}
+
+/**
+ * 接口 后台手动核销会员券 的 **返回类型**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/memberCoupons/use`
+ */
+export interface PostApiCouponV1MemberCouponsUseResponse {
+  /**
+   * MemberCoupon 会员优惠券。
+   */
+  coupon?: {
+    /**
+     * 会员券ID
+     */
+    id?: string
+    /**
+     * 商户ID
+     */
+    merchantId?: string
+    /**
+     * 会员ID
+     */
+    memberId?: string
+    /**
+     * 优惠券模板ID
+     */
+    templateId?: string
+    /**
+     * 唯一券码
+     */
+    couponCode?: string
+    /**
+     * 状态：available=可用，locked=已锁定，used=已使用，expired=已过期，voided=已作废。
+     */
+    status?: string
+    /**
+     * 来源：claim=会员领取，manual=后台发放，checkin=签到，system=系统。
+     */
+    source?: string
+    /**
+     * 操作人ID
+     */
+    operatorId?: string
+    /**
+     * 作废原因
+     */
+    voidReason?: string
+    /**
+     * 锁定订单ID
+     */
+    lockedOrderId?: string
+    /**
+     * 锁定时间
+     */
+    lockedAt?: string
+    /**
+     * 核销订单ID
+     */
+    usedOrderId?: string
+    /**
+     * 核销时间
+     */
+    usedAt?: string
+    /**
+     * 领取或发放时间
+     */
+    claimedAt?: string
+    /**
+     * 有效期开始时间
+     */
+    validStartAt?: string
+    /**
+     * 有效期结束时间
+     */
+    validEndAt?: string
+    /**
+     * CouponTemplate 商户级优惠券模板。
+     */
+    template?: {
+      /**
+       * 优惠券模板ID
+       */
+      id?: string
+      /**
+       * 商户ID
+       */
+      merchantId?: string
+      /**
+       * 优惠券名称
+       */
+      name?: string
+      /**
+       * 优惠券说明
+       */
+      description?: string
+      /**
+       * 券类型：amount=满减券，discount=折扣券，gift=礼品券。
+       */
+      couponType?: string
+      /**
+       * 使用门槛金额（分）
+       */
+      thresholdAmount?: string
+      /**
+       * 优惠金额（分）
+       */
+      discountAmount?: string
+      /**
+       * 折扣率，9000表示9折
+       */
+      discountRate?: number
+      /**
+       * 折扣封顶金额（分）
+       */
+      maxDiscountAmount?: string
+      /**
+       * 总库存，0表示不限量
+       */
+      totalStock?: number
+      /**
+       * 已发放数量
+       */
+      issuedStock?: number
+      /**
+       * 已核销数量
+       */
+      usedStock?: number
+      /**
+       * 每人限领数量
+       */
+      perMemberLimit?: number
+      /**
+       * 领取开始时间
+       */
+      claimStartAt?: string
+      /**
+       * 领取结束时间
+       */
+      claimEndAt?: string
+      /**
+       * 使用开始时间
+       */
+      useStartAt?: string
+      /**
+       * 使用结束时间
+       */
+      useEndAt?: string
+      /**
+       * 领取后有效天数，0表示固定有效期
+       */
+      validDays?: number
+      /**
+       * 是否允许与自动促销同用
+       */
+      allowWithPromotion?: boolean
+      /**
+       * 优先级，数值越大越优先
+       */
+      priority?: number
+      /**
+       * 状态：1=启用，2=禁用。
+       */
+      status?: number
+      /**
+       * 适用范围列表
+       */
+      scopes?: {
+        /**
+         * 范围类型：store=门店，dish=菜品，category=分类。未配置 store 范围表示商户全部门店可用。
+         */
+        scopeType?: string
+        /**
+         * 范围对象ID
+         */
+        refId?: string
+        /**
+         * 范围对象名称
+         */
+        refName?: string
+      }[]
+      /**
+       * MerchantDisplayInfo 商户通用展示信息。
+       */
+      merchant?: {
+        /**
+         * 商户ID
+         */
+        id?: string
+        /**
+         * 商户名称
+         */
+        name?: string
+        /**
+         * 商户logo URL
+         */
+        logo?: string
+      }
+    }
+    /**
+     * MemberDisplayInfo 会员通用展示信息。
+     */
+    member?: {
+      /**
+       * 会员ID
+       */
+      id?: string
+      /**
+       * 会员展示名称
+       */
+      name?: string
+      /**
+       * 会员头像URL
+       */
+      avatarUrl?: string
+      /**
+       * 会员手机号
+       */
+      phone?: string
+    }
+  }
+}
+
+/**
+ * 接口 后台手动核销会员券 的 **请求配置的类型**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/memberCoupons/use`
+ */
+type PostApiCouponV1MemberCouponsUseRequestConfig = Readonly<
+  RequestConfig<'', '', '', '/api/coupon/v1/memberCoupons/use', undefined, string, string, false>
+>
+
+/**
+ * 接口 后台手动核销会员券 的 **请求配置**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/memberCoupons/use`
+ */
+const postApiCouponV1MemberCouponsUseRequestConfig: PostApiCouponV1MemberCouponsUseRequestConfig = /*#__PURE__*/ {
+  mockUrl: mockUrl,
+  devUrl: devUrl,
+  prodUrl: prodUrl,
+  path: '/api/coupon/v1/memberCoupons/use',
+  method: Method.POST,
+  requestHeaders: {},
+  requestBodyType: RequestBodyType.json,
+  responseBodyType: ResponseBodyType.json,
+  dataKey: dataKey,
+  paramNames: [],
+  queryNames: [],
+  requestDataOptional: false,
+  requestDataJsonSchema: {},
+  responseDataJsonSchema: {},
+  requestFunctionName: 'postApiCouponV1MemberCouponsUse',
+  queryStringArrayFormat: QueryStringArrayFormat.repeat,
+  extraInfo: {},
+}
+
+/**
+ * 接口 后台手动核销会员券 的 **请求函数**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/memberCoupons/use`
+ */
+export const postApiCouponV1MemberCouponsUse = /*#__PURE__*/ (
+  requestData: PostApiCouponV1MemberCouponsUseRequest,
+  ...args: UserRequestRestArgs
+) => {
+  return request<PostApiCouponV1MemberCouponsUseResponse>(
+    prepare(postApiCouponV1MemberCouponsUseRequestConfig, requestData),
+    ...args,
+  )
+}
+
+postApiCouponV1MemberCouponsUse.requestConfig = postApiCouponV1MemberCouponsUseRequestConfig
+
+/**
+ * 接口 作废会员券 的 **请求类型**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/memberCoupons/void`
+ */
+export interface PostApiCouponV1MemberCouponsVoidRequest {
+  /**
+   * 会员券ID
+   */
+  memberCouponId?: string
+  /**
+   * 操作人ID
+   */
+  operatorId?: string
+  /**
+   * 作废原因
+   */
+  voidReason?: string
+}
+
+/**
+ * 接口 作废会员券 的 **返回类型**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/memberCoupons/void`
+ */
+export interface PostApiCouponV1MemberCouponsVoidResponse {}
+
+/**
+ * 接口 作废会员券 的 **请求配置的类型**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/memberCoupons/void`
+ */
+type PostApiCouponV1MemberCouponsVoidRequestConfig = Readonly<
+  RequestConfig<'', '', '', '/api/coupon/v1/memberCoupons/void', undefined, string, string, false>
+>
+
+/**
+ * 接口 作废会员券 的 **请求配置**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/memberCoupons/void`
+ */
+const postApiCouponV1MemberCouponsVoidRequestConfig: PostApiCouponV1MemberCouponsVoidRequestConfig = /*#__PURE__*/ {
+  mockUrl: mockUrl,
+  devUrl: devUrl,
+  prodUrl: prodUrl,
+  path: '/api/coupon/v1/memberCoupons/void',
+  method: Method.POST,
+  requestHeaders: {},
+  requestBodyType: RequestBodyType.json,
+  responseBodyType: ResponseBodyType.json,
+  dataKey: dataKey,
+  paramNames: [],
+  queryNames: [],
+  requestDataOptional: false,
+  requestDataJsonSchema: {},
+  responseDataJsonSchema: {},
+  requestFunctionName: 'postApiCouponV1MemberCouponsVoid',
+  queryStringArrayFormat: QueryStringArrayFormat.repeat,
+  extraInfo: {},
+}
+
+/**
+ * 接口 作废会员券 的 **请求函数**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/memberCoupons/void`
+ */
+export const postApiCouponV1MemberCouponsVoid = /*#__PURE__*/ (
+  requestData: PostApiCouponV1MemberCouponsVoidRequest,
+  ...args: UserRequestRestArgs
+) => {
+  return request<PostApiCouponV1MemberCouponsVoidResponse>(
+    prepare(postApiCouponV1MemberCouponsVoidRequestConfig, requestData),
+    ...args,
+  )
+}
+
+postApiCouponV1MemberCouponsVoid.requestConfig = postApiCouponV1MemberCouponsVoidRequestConfig
+
+/**
+ * 接口 查询优惠券模板列表 的 **请求类型**
+ *
+ * @分类 CouponService
+ * @请求头 `GET /api/coupon/v1/templates`
+ */
+export interface GetApiCouponV1TemplatesRequest {
+  /**
+   * 页码
+   */
+  'pageRequest.page'?: number
+  /**
+   * 每页数量
+   */
+  'pageRequest.pageSize'?: number
+  /**
+   * 商户ID
+   */
+  merchantId?: string
+  /**
+   * 券类型筛选：amount=满减券，discount=折扣券，gift=礼品券
+   */
+  couponType?: string
+  /**
+   * 状态筛选：1=启用，2=禁用
+   */
+  status?: number
+}
+
+/**
+ * 接口 查询优惠券模板列表 的 **返回类型**
+ *
+ * @分类 CouponService
+ * @请求头 `GET /api/coupon/v1/templates`
+ */
+export interface GetApiCouponV1TemplatesResponse {
+  /**
+   * 优惠券模板列表
+   */
+  templates?: {
+    /**
+     * 优惠券模板ID
+     */
+    id?: string
+    /**
+     * 商户ID
+     */
+    merchantId?: string
+    /**
+     * 优惠券名称
+     */
+    name?: string
+    /**
+     * 优惠券说明
+     */
+    description?: string
+    /**
+     * 券类型：amount=满减券，discount=折扣券，gift=礼品券。
+     */
+    couponType?: string
+    /**
+     * 使用门槛金额（分）
+     */
+    thresholdAmount?: string
+    /**
+     * 优惠金额（分）
+     */
+    discountAmount?: string
+    /**
+     * 折扣率，9000表示9折
+     */
+    discountRate?: number
+    /**
+     * 折扣封顶金额（分）
+     */
+    maxDiscountAmount?: string
+    /**
+     * 总库存，0表示不限量
+     */
+    totalStock?: number
+    /**
+     * 已发放数量
+     */
+    issuedStock?: number
+    /**
+     * 已核销数量
+     */
+    usedStock?: number
+    /**
+     * 每人限领数量
+     */
+    perMemberLimit?: number
+    /**
+     * 领取开始时间
+     */
+    claimStartAt?: string
+    /**
+     * 领取结束时间
+     */
+    claimEndAt?: string
+    /**
+     * 使用开始时间
+     */
+    useStartAt?: string
+    /**
+     * 使用结束时间
+     */
+    useEndAt?: string
+    /**
+     * 领取后有效天数，0表示固定有效期
+     */
+    validDays?: number
+    /**
+     * 是否允许与自动促销同用
+     */
+    allowWithPromotion?: boolean
+    /**
+     * 优先级，数值越大越优先
+     */
+    priority?: number
+    /**
+     * 状态：1=启用，2=禁用。
+     */
+    status?: number
+    /**
+     * 适用范围列表
+     */
+    scopes?: {
+      /**
+       * 范围类型：store=门店，dish=菜品，category=分类。未配置 store 范围表示商户全部门店可用。
+       */
+      scopeType?: string
+      /**
+       * 范围对象ID
+       */
+      refId?: string
+      /**
+       * 范围对象名称
+       */
+      refName?: string
+    }[]
+    /**
+     * MerchantDisplayInfo 商户通用展示信息。
+     */
+    merchant?: {
+      /**
+       * 商户ID
+       */
+      id?: string
+      /**
+       * 商户名称
+       */
+      name?: string
+      /**
+       * 商户logo URL
+       */
+      logo?: string
+    }
+  }[]
+  /**
+   * PageReply 分页响应数据。
+   */
+  pageReply?: {
+    /**
+     * 总数
+     */
+    total?: number
+    /**
+     * 当前页码
+     */
+    page?: number
+    /**
+     * 每页数量
+     */
+    pageSize?: number
+  }
+}
+
+/**
+ * 接口 查询优惠券模板列表 的 **请求配置的类型**
+ *
+ * @分类 CouponService
+ * @请求头 `GET /api/coupon/v1/templates`
+ */
+type GetApiCouponV1TemplatesRequestConfig = Readonly<
+  RequestConfig<
+    '',
+    '',
+    '',
+    '/api/coupon/v1/templates',
+    undefined,
+    string,
+    'pageRequest.page' | 'pageRequest.pageSize' | 'merchantId' | 'couponType' | 'status',
+    false
+  >
+>
+
+/**
+ * 接口 查询优惠券模板列表 的 **请求配置**
+ *
+ * @分类 CouponService
+ * @请求头 `GET /api/coupon/v1/templates`
+ */
+const getApiCouponV1TemplatesRequestConfig: GetApiCouponV1TemplatesRequestConfig = /*#__PURE__*/ {
+  mockUrl: mockUrl,
+  devUrl: devUrl,
+  prodUrl: prodUrl,
+  path: '/api/coupon/v1/templates',
+  method: Method.GET,
+  requestHeaders: {},
+  requestBodyType: RequestBodyType.query,
+  responseBodyType: ResponseBodyType.json,
+  dataKey: dataKey,
+  paramNames: [],
+  queryNames: ['pageRequest.page', 'pageRequest.pageSize', 'merchantId', 'couponType', 'status'],
+  requestDataOptional: false,
+  requestDataJsonSchema: {},
+  responseDataJsonSchema: {},
+  requestFunctionName: 'getApiCouponV1Templates',
+  queryStringArrayFormat: QueryStringArrayFormat.repeat,
+  extraInfo: {},
+}
+
+/**
+ * 接口 查询优惠券模板列表 的 **请求函数**
+ *
+ * @分类 CouponService
+ * @请求头 `GET /api/coupon/v1/templates`
+ */
+export const getApiCouponV1Templates = /*#__PURE__*/ (
+  requestData: GetApiCouponV1TemplatesRequest,
+  ...args: UserRequestRestArgs
+) => {
+  return request<GetApiCouponV1TemplatesResponse>(prepare(getApiCouponV1TemplatesRequestConfig, requestData), ...args)
+}
+
+getApiCouponV1Templates.requestConfig = getApiCouponV1TemplatesRequestConfig
+
+/**
+ * 接口 创建优惠券模板 的 **请求类型**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/templates`
+ */
+export interface PostApiCouponV1TemplatesRequest {
+  /**
+   * 商户ID
+   */
+  merchantId?: string
+  /**
+   * 优惠券名称
+   */
+  name?: string
+  /**
+   * 优惠券说明
+   */
+  description?: string
+  /**
+   * 券类型：amount=满减券，discount=折扣券，gift=礼品券
+   */
+  couponType?: string
+  /**
+   * 使用门槛金额（分）
+   */
+  thresholdAmount?: string
+  /**
+   * 优惠金额（分）
+   */
+  discountAmount?: string
+  /**
+   * 折扣率，9000表示9折
+   */
+  discountRate?: number
+  /**
+   * 折扣封顶金额（分）
+   */
+  maxDiscountAmount?: string
+  /**
+   * 总库存，0表示不限量
+   */
+  totalStock?: number
+  /**
+   * 每人限领数量
+   */
+  perMemberLimit?: number
+  /**
+   * 领取开始时间
+   */
+  claimStartAt?: string
+  /**
+   * 领取结束时间
+   */
+  claimEndAt?: string
+  /**
+   * 使用开始时间
+   */
+  useStartAt?: string
+  /**
+   * 使用结束时间
+   */
+  useEndAt?: string
+  /**
+   * 领取后有效天数，0表示固定有效期
+   */
+  validDays?: number
+  /**
+   * 是否允许与自动促销同用
+   */
+  allowWithPromotion?: boolean
+  /**
+   * 优先级，数值越大越优先
+   */
+  priority?: number
+  /**
+   * 适用范围列表，不传 store 范围表示全部门店可用
+   */
+  scopes?: {
+    /**
+     * 范围类型：store=门店，dish=菜品，category=分类
+     */
+    scopeType?: string
+    /**
+     * 范围对象ID
+     */
+    refId?: string
+  }[]
+}
+
+/**
+ * 接口 创建优惠券模板 的 **返回类型**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/templates`
+ */
+export interface PostApiCouponV1TemplatesResponse {
+  /**
+   * 新建优惠券模板ID
+   */
+  id?: string
+}
+
+/**
+ * 接口 创建优惠券模板 的 **请求配置的类型**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/templates`
+ */
+type PostApiCouponV1TemplatesRequestConfig = Readonly<
+  RequestConfig<'', '', '', '/api/coupon/v1/templates', undefined, string, string, false>
+>
+
+/**
+ * 接口 创建优惠券模板 的 **请求配置**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/templates`
+ */
+const postApiCouponV1TemplatesRequestConfig: PostApiCouponV1TemplatesRequestConfig = /*#__PURE__*/ {
+  mockUrl: mockUrl,
+  devUrl: devUrl,
+  prodUrl: prodUrl,
+  path: '/api/coupon/v1/templates',
+  method: Method.POST,
+  requestHeaders: {},
+  requestBodyType: RequestBodyType.json,
+  responseBodyType: ResponseBodyType.json,
+  dataKey: dataKey,
+  paramNames: [],
+  queryNames: [],
+  requestDataOptional: false,
+  requestDataJsonSchema: {},
+  responseDataJsonSchema: {},
+  requestFunctionName: 'postApiCouponV1Templates',
+  queryStringArrayFormat: QueryStringArrayFormat.repeat,
+  extraInfo: {},
+}
+
+/**
+ * 接口 创建优惠券模板 的 **请求函数**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/templates`
+ */
+export const postApiCouponV1Templates = /*#__PURE__*/ (
+  requestData: PostApiCouponV1TemplatesRequest,
+  ...args: UserRequestRestArgs
+) => {
+  return request<PostApiCouponV1TemplatesResponse>(prepare(postApiCouponV1TemplatesRequestConfig, requestData), ...args)
+}
+
+postApiCouponV1Templates.requestConfig = postApiCouponV1TemplatesRequestConfig
+
+/**
+ * 接口 禁用优惠券模板 的 **请求类型**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/templates/disable`
+ */
+export interface PostApiCouponV1TemplatesDisableRequest {
+  /**
+   * 优惠券模板ID
+   */
+  id?: string
+}
+
+/**
+ * 接口 禁用优惠券模板 的 **返回类型**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/templates/disable`
+ */
+export interface PostApiCouponV1TemplatesDisableResponse {}
+
+/**
+ * 接口 禁用优惠券模板 的 **请求配置的类型**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/templates/disable`
+ */
+type PostApiCouponV1TemplatesDisableRequestConfig = Readonly<
+  RequestConfig<'', '', '', '/api/coupon/v1/templates/disable', undefined, string, string, false>
+>
+
+/**
+ * 接口 禁用优惠券模板 的 **请求配置**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/templates/disable`
+ */
+const postApiCouponV1TemplatesDisableRequestConfig: PostApiCouponV1TemplatesDisableRequestConfig = /*#__PURE__*/ {
+  mockUrl: mockUrl,
+  devUrl: devUrl,
+  prodUrl: prodUrl,
+  path: '/api/coupon/v1/templates/disable',
+  method: Method.POST,
+  requestHeaders: {},
+  requestBodyType: RequestBodyType.json,
+  responseBodyType: ResponseBodyType.json,
+  dataKey: dataKey,
+  paramNames: [],
+  queryNames: [],
+  requestDataOptional: false,
+  requestDataJsonSchema: {},
+  responseDataJsonSchema: {},
+  requestFunctionName: 'postApiCouponV1TemplatesDisable',
+  queryStringArrayFormat: QueryStringArrayFormat.repeat,
+  extraInfo: {},
+}
+
+/**
+ * 接口 禁用优惠券模板 的 **请求函数**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/templates/disable`
+ */
+export const postApiCouponV1TemplatesDisable = /*#__PURE__*/ (
+  requestData: PostApiCouponV1TemplatesDisableRequest,
+  ...args: UserRequestRestArgs
+) => {
+  return request<PostApiCouponV1TemplatesDisableResponse>(
+    prepare(postApiCouponV1TemplatesDisableRequestConfig, requestData),
+    ...args,
+  )
+}
+
+postApiCouponV1TemplatesDisable.requestConfig = postApiCouponV1TemplatesDisableRequestConfig
+
+/**
+ * 接口 启用优惠券模板 的 **请求类型**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/templates/enable`
+ */
+export interface PostApiCouponV1TemplatesEnableRequest {
+  /**
+   * 优惠券模板ID
+   */
+  id?: string
+}
+
+/**
+ * 接口 启用优惠券模板 的 **返回类型**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/templates/enable`
+ */
+export interface PostApiCouponV1TemplatesEnableResponse {}
+
+/**
+ * 接口 启用优惠券模板 的 **请求配置的类型**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/templates/enable`
+ */
+type PostApiCouponV1TemplatesEnableRequestConfig = Readonly<
+  RequestConfig<'', '', '', '/api/coupon/v1/templates/enable', undefined, string, string, false>
+>
+
+/**
+ * 接口 启用优惠券模板 的 **请求配置**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/templates/enable`
+ */
+const postApiCouponV1TemplatesEnableRequestConfig: PostApiCouponV1TemplatesEnableRequestConfig = /*#__PURE__*/ {
+  mockUrl: mockUrl,
+  devUrl: devUrl,
+  prodUrl: prodUrl,
+  path: '/api/coupon/v1/templates/enable',
+  method: Method.POST,
+  requestHeaders: {},
+  requestBodyType: RequestBodyType.json,
+  responseBodyType: ResponseBodyType.json,
+  dataKey: dataKey,
+  paramNames: [],
+  queryNames: [],
+  requestDataOptional: false,
+  requestDataJsonSchema: {},
+  responseDataJsonSchema: {},
+  requestFunctionName: 'postApiCouponV1TemplatesEnable',
+  queryStringArrayFormat: QueryStringArrayFormat.repeat,
+  extraInfo: {},
+}
+
+/**
+ * 接口 启用优惠券模板 的 **请求函数**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/templates/enable`
+ */
+export const postApiCouponV1TemplatesEnable = /*#__PURE__*/ (
+  requestData: PostApiCouponV1TemplatesEnableRequest,
+  ...args: UserRequestRestArgs
+) => {
+  return request<PostApiCouponV1TemplatesEnableResponse>(
+    prepare(postApiCouponV1TemplatesEnableRequestConfig, requestData),
+    ...args,
+  )
+}
+
+postApiCouponV1TemplatesEnable.requestConfig = postApiCouponV1TemplatesEnableRequestConfig
+
+/**
+ * 接口 查询优惠券模板详情 的 **请求类型**
+ *
+ * @分类 CouponService
+ * @请求头 `GET /api/coupon/v1/templates/{id}`
+ */
+export interface GetApiCouponV1TemplatesByIdRequest {
+  /**
+   * 优惠券模板ID
+   */
+  id: string
+}
+
+/**
+ * 接口 查询优惠券模板详情 的 **返回类型**
+ *
+ * @分类 CouponService
+ * @请求头 `GET /api/coupon/v1/templates/{id}`
+ */
+export interface GetApiCouponV1TemplatesByIdResponse {
+  /**
+   * CouponTemplate 商户级优惠券模板。
+   */
+  template?: {
+    /**
+     * 优惠券模板ID
+     */
+    id?: string
+    /**
+     * 商户ID
+     */
+    merchantId?: string
+    /**
+     * 优惠券名称
+     */
+    name?: string
+    /**
+     * 优惠券说明
+     */
+    description?: string
+    /**
+     * 券类型：amount=满减券，discount=折扣券，gift=礼品券。
+     */
+    couponType?: string
+    /**
+     * 使用门槛金额（分）
+     */
+    thresholdAmount?: string
+    /**
+     * 优惠金额（分）
+     */
+    discountAmount?: string
+    /**
+     * 折扣率，9000表示9折
+     */
+    discountRate?: number
+    /**
+     * 折扣封顶金额（分）
+     */
+    maxDiscountAmount?: string
+    /**
+     * 总库存，0表示不限量
+     */
+    totalStock?: number
+    /**
+     * 已发放数量
+     */
+    issuedStock?: number
+    /**
+     * 已核销数量
+     */
+    usedStock?: number
+    /**
+     * 每人限领数量
+     */
+    perMemberLimit?: number
+    /**
+     * 领取开始时间
+     */
+    claimStartAt?: string
+    /**
+     * 领取结束时间
+     */
+    claimEndAt?: string
+    /**
+     * 使用开始时间
+     */
+    useStartAt?: string
+    /**
+     * 使用结束时间
+     */
+    useEndAt?: string
+    /**
+     * 领取后有效天数，0表示固定有效期
+     */
+    validDays?: number
+    /**
+     * 是否允许与自动促销同用
+     */
+    allowWithPromotion?: boolean
+    /**
+     * 优先级，数值越大越优先
+     */
+    priority?: number
+    /**
+     * 状态：1=启用，2=禁用。
+     */
+    status?: number
+    /**
+     * 适用范围列表
+     */
+    scopes?: {
+      /**
+       * 范围类型：store=门店，dish=菜品，category=分类。未配置 store 范围表示商户全部门店可用。
+       */
+      scopeType?: string
+      /**
+       * 范围对象ID
+       */
+      refId?: string
+      /**
+       * 范围对象名称
+       */
+      refName?: string
+    }[]
+    /**
+     * MerchantDisplayInfo 商户通用展示信息。
+     */
+    merchant?: {
+      /**
+       * 商户ID
+       */
+      id?: string
+      /**
+       * 商户名称
+       */
+      name?: string
+      /**
+       * 商户logo URL
+       */
+      logo?: string
+    }
+  }
+}
+
+/**
+ * 接口 查询优惠券模板详情 的 **请求配置的类型**
+ *
+ * @分类 CouponService
+ * @请求头 `GET /api/coupon/v1/templates/{id}`
+ */
+type GetApiCouponV1TemplatesByIdRequestConfig = Readonly<
+  RequestConfig<'', '', '', '/api/coupon/v1/templates/{id}', undefined, 'id', string, false>
+>
+
+/**
+ * 接口 查询优惠券模板详情 的 **请求配置**
+ *
+ * @分类 CouponService
+ * @请求头 `GET /api/coupon/v1/templates/{id}`
+ */
+const getApiCouponV1TemplatesByIdRequestConfig: GetApiCouponV1TemplatesByIdRequestConfig = /*#__PURE__*/ {
+  mockUrl: mockUrl,
+  devUrl: devUrl,
+  prodUrl: prodUrl,
+  path: '/api/coupon/v1/templates/{id}',
+  method: Method.GET,
+  requestHeaders: {},
+  requestBodyType: RequestBodyType.query,
+  responseBodyType: ResponseBodyType.json,
+  dataKey: dataKey,
+  paramNames: ['id'],
+  queryNames: [],
+  requestDataOptional: false,
+  requestDataJsonSchema: {},
+  responseDataJsonSchema: {},
+  requestFunctionName: 'getApiCouponV1TemplatesById',
+  queryStringArrayFormat: QueryStringArrayFormat.repeat,
+  extraInfo: {},
+}
+
+/**
+ * 接口 查询优惠券模板详情 的 **请求函数**
+ *
+ * @分类 CouponService
+ * @请求头 `GET /api/coupon/v1/templates/{id}`
+ */
+export const getApiCouponV1TemplatesById = /*#__PURE__*/ (
+  requestData: GetApiCouponV1TemplatesByIdRequest,
+  ...args: UserRequestRestArgs
+) => {
+  return request<GetApiCouponV1TemplatesByIdResponse>(
+    prepare(getApiCouponV1TemplatesByIdRequestConfig, requestData),
+    ...args,
+  )
+}
+
+getApiCouponV1TemplatesById.requestConfig = getApiCouponV1TemplatesByIdRequestConfig
+
+/**
+ * 接口 更新优惠券模板 的 **请求类型**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/templates_put`
+ */
+export interface PutApiCouponV1TemplatesRequest {
+  /**
+   * 优惠券模板ID
+   */
+  id?: string
+  /**
+   * CreateCouponTemplateRequest 请求参数。
+   */
+  template?: {
+    /**
+     * 商户ID
+     */
+    merchantId?: string
+    /**
+     * 优惠券名称
+     */
+    name?: string
+    /**
+     * 优惠券说明
+     */
+    description?: string
+    /**
+     * 券类型：amount=满减券，discount=折扣券，gift=礼品券
+     */
+    couponType?: string
+    /**
+     * 使用门槛金额（分）
+     */
+    thresholdAmount?: string
+    /**
+     * 优惠金额（分）
+     */
+    discountAmount?: string
+    /**
+     * 折扣率，9000表示9折
+     */
+    discountRate?: number
+    /**
+     * 折扣封顶金额（分）
+     */
+    maxDiscountAmount?: string
+    /**
+     * 总库存，0表示不限量
+     */
+    totalStock?: number
+    /**
+     * 每人限领数量
+     */
+    perMemberLimit?: number
+    /**
+     * 领取开始时间
+     */
+    claimStartAt?: string
+    /**
+     * 领取结束时间
+     */
+    claimEndAt?: string
+    /**
+     * 使用开始时间
+     */
+    useStartAt?: string
+    /**
+     * 使用结束时间
+     */
+    useEndAt?: string
+    /**
+     * 领取后有效天数，0表示固定有效期
+     */
+    validDays?: number
+    /**
+     * 是否允许与自动促销同用
+     */
+    allowWithPromotion?: boolean
+    /**
+     * 优先级，数值越大越优先
+     */
+    priority?: number
+    /**
+     * 适用范围列表，不传 store 范围表示全部门店可用
+     */
+    scopes?: {
+      /**
+       * 范围类型：store=门店，dish=菜品，category=分类
+       */
+      scopeType?: string
+      /**
+       * 范围对象ID
+       */
+      refId?: string
+    }[]
+  }
+}
+
+/**
+ * 接口 更新优惠券模板 的 **返回类型**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/templates_put`
+ */
+export interface PutApiCouponV1TemplatesResponse {
+  /**
+   * CouponTemplate 商户级优惠券模板。
+   */
+  template?: {
+    /**
+     * 优惠券模板ID
+     */
+    id?: string
+    /**
+     * 商户ID
+     */
+    merchantId?: string
+    /**
+     * 优惠券名称
+     */
+    name?: string
+    /**
+     * 优惠券说明
+     */
+    description?: string
+    /**
+     * 券类型：amount=满减券，discount=折扣券，gift=礼品券。
+     */
+    couponType?: string
+    /**
+     * 使用门槛金额（分）
+     */
+    thresholdAmount?: string
+    /**
+     * 优惠金额（分）
+     */
+    discountAmount?: string
+    /**
+     * 折扣率，9000表示9折
+     */
+    discountRate?: number
+    /**
+     * 折扣封顶金额（分）
+     */
+    maxDiscountAmount?: string
+    /**
+     * 总库存，0表示不限量
+     */
+    totalStock?: number
+    /**
+     * 已发放数量
+     */
+    issuedStock?: number
+    /**
+     * 已核销数量
+     */
+    usedStock?: number
+    /**
+     * 每人限领数量
+     */
+    perMemberLimit?: number
+    /**
+     * 领取开始时间
+     */
+    claimStartAt?: string
+    /**
+     * 领取结束时间
+     */
+    claimEndAt?: string
+    /**
+     * 使用开始时间
+     */
+    useStartAt?: string
+    /**
+     * 使用结束时间
+     */
+    useEndAt?: string
+    /**
+     * 领取后有效天数，0表示固定有效期
+     */
+    validDays?: number
+    /**
+     * 是否允许与自动促销同用
+     */
+    allowWithPromotion?: boolean
+    /**
+     * 优先级，数值越大越优先
+     */
+    priority?: number
+    /**
+     * 状态：1=启用，2=禁用。
+     */
+    status?: number
+    /**
+     * 适用范围列表
+     */
+    scopes?: {
+      /**
+       * 范围类型：store=门店，dish=菜品，category=分类。未配置 store 范围表示商户全部门店可用。
+       */
+      scopeType?: string
+      /**
+       * 范围对象ID
+       */
+      refId?: string
+      /**
+       * 范围对象名称
+       */
+      refName?: string
+    }[]
+    /**
+     * MerchantDisplayInfo 商户通用展示信息。
+     */
+    merchant?: {
+      /**
+       * 商户ID
+       */
+      id?: string
+      /**
+       * 商户名称
+       */
+      name?: string
+      /**
+       * 商户logo URL
+       */
+      logo?: string
+    }
+  }
+}
+
+/**
+ * 接口 更新优惠券模板 的 **请求配置的类型**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/templates_put`
+ */
+type PutApiCouponV1TemplatesRequestConfig = Readonly<
+  RequestConfig<'', '', '', '/api/coupon/v1/templates_put', undefined, string, string, false>
+>
+
+/**
+ * 接口 更新优惠券模板 的 **请求配置**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/templates_put`
+ */
+const putApiCouponV1TemplatesRequestConfig: PutApiCouponV1TemplatesRequestConfig = /*#__PURE__*/ {
+  mockUrl: mockUrl,
+  devUrl: devUrl,
+  prodUrl: prodUrl,
+  path: '/api/coupon/v1/templates_put',
+  method: Method.POST,
+  requestHeaders: {},
+  requestBodyType: RequestBodyType.json,
+  responseBodyType: ResponseBodyType.json,
+  dataKey: dataKey,
+  paramNames: [],
+  queryNames: [],
+  requestDataOptional: false,
+  requestDataJsonSchema: {},
+  responseDataJsonSchema: {},
+  requestFunctionName: 'putApiCouponV1Templates',
+  queryStringArrayFormat: QueryStringArrayFormat.repeat,
+  extraInfo: {},
+}
+
+/**
+ * 接口 更新优惠券模板 的 **请求函数**
+ *
+ * @分类 CouponService
+ * @请求头 `POST /api/coupon/v1/templates_put`
+ */
+export const putApiCouponV1Templates = /*#__PURE__*/ (
+  requestData: PutApiCouponV1TemplatesRequest,
+  ...args: UserRequestRestArgs
+) => {
+  return request<PutApiCouponV1TemplatesResponse>(prepare(putApiCouponV1TemplatesRequestConfig, requestData), ...args)
+}
+
+putApiCouponV1Templates.requestConfig = putApiCouponV1TemplatesRequestConfig
+
 /* prettier-ignore-end */

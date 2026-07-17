@@ -1631,6 +1631,82 @@ body.is-keyboard-open .home-indicator {
   color: rgba(17, 17, 17, 0.32);
 }
 
+.home-arrive-type-field {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.home-arrive-type-field legend {
+  margin-bottom: 6px;
+  padding: 0;
+  color: rgba(17, 17, 17, 0.48);
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.home-arrive-type-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid rgba(17, 17, 17, 0.08);
+  border-radius: 8px;
+  background: rgba(17, 17, 17, 0.045);
+}
+
+.home-arrive-type-options label {
+  min-width: 0;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  color: rgba(17, 17, 17, 0.58);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+  transition:
+    color 180ms ease,
+    background-color 180ms ease;
+}
+
+.home-arrive-type-options label.is-active {
+  color: #ffffff;
+  background: #111111;
+}
+
+.home-arrive-type-options input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.home-arrive-type-options label:has(input:focus-visible) {
+  outline: 2px solid rgba(0, 47, 167, 0.58);
+  outline-offset: 1px;
+}
+
+.home-arrive-type-field:disabled .home-arrive-type-options {
+  opacity: 0.56;
+}
+
+.home-arrive-type-field:disabled .home-arrive-type-options label {
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-arrive-type-options label {
+    transition: none;
+  }
+}
+
 .home-arrive-submit {
   min-width: 108px;
   min-height: 44px;

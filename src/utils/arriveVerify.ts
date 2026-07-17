@@ -1,16 +1,19 @@
 import QrScanner from 'qr-scanner'
 
 export interface ArriveVerifyPayload {
+  id: string
   memberId: string
   merchantId: string
-  reservationId: string
   storeId: string
+  type: VerifyBusinessType
 }
+
+export type VerifyBusinessType = 'arrive' | 'giftCoupon'
 
 export type ArriveVerifyResolveResult =
   | { status: 'empty' }
   | { status: 'invalid'; message: string }
-  | { reservationId: string; status: 'valid'; storeId?: string }
+  | { businessId: string; businessType: VerifyBusinessType; status: 'valid'; storeId?: string }
 
 interface ArriveVerifyContext {
   canOperateStore: (storeId: string) => boolean
@@ -36,17 +39,26 @@ export const parseArriveVerifyPayload = (rawValue: string): ArriveVerifyPayload 
   }
 
   for (const params of paramsCandidates) {
-    const reservationId = normalizeText(params.get('r'))
+    const type = normalizeText(params.get('type'))
+    const id = normalizeText(params.get('id')) || normalizeText(params.get('r'))
     const merchantId = normalizeText(params.get('m'))
     const storeId = normalizeText(params.get('s'))
     const memberId = normalizeText(params.get('u'))
 
-    if (reservationId && merchantId && storeId && memberId) {
+    const businessType = type || (params.has('r') ? 'arrive' : '')
+    if (
+      id &&
+      merchantId &&
+      storeId &&
+      memberId &&
+      (businessType === 'arrive' || businessType === 'giftCoupon')
+    ) {
       return {
+        id,
         memberId,
         merchantId,
-        reservationId,
         storeId,
+        type: businessType,
       }
     }
   }
@@ -84,19 +96,20 @@ export const resolveArriveVerifyFromRaw = (
     const legacyCode = extractArriveLegacyVerifyCode(text)
 
     return legacyCode
-      ? { reservationId: legacyCode, status: 'valid' }
-      : { message: '二维码格式不正确，请确认预约核验码', status: 'invalid' }
+      ? { businessId: legacyCode, businessType: 'arrive', status: 'valid' }
+      : { message: '二维码格式不正确，请确认核验码', status: 'invalid' }
   }
 
   if (payload.merchantId !== context.merchantId || !context.canOperateStore(payload.storeId)) {
     return {
-      message: '该预约商户/门店不在操作权限内',
+      message: '该核验码的商户/门店不在操作权限内',
       status: 'invalid',
     }
   }
 
   return {
-    reservationId: payload.reservationId,
+    businessId: payload.id,
+    businessType: payload.type,
     status: 'valid',
     storeId: payload.storeId,
   }

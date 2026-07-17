@@ -44,6 +44,7 @@ const swaggerServices: string[] = [
 	"api.ticket.v1.TicketService",
 	"api.wallet.v1.WalletService",
 	"api.notification.v1.NotificationService",
+	"api.coupon.v1.CouponService",
 ]
 
 const genList = (itemList: string[], extraUrl = swaggerServer) =>
