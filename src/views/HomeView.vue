@@ -29,8 +29,15 @@ import outBusinessIconUrl from "@/assets/outBusiness.svg"
 import TableSeatPicker from "@/components/TableSeatPicker.vue"
 import {
 	getApiOrderV1Orders,
+	getApiCouponV1MemberCoupons,
+	getApiMemberV1MembersById,
+	getApiMemberV1StoredWines,
+	getApiOrderV1TableSessions,
 	getApiTableV1Reservations,
 	getApiTicketV1Tickets,
+	getApiWalletV1Accounts,
+	postApiOrderV1TableSessionsCancel,
+	postApiOrderV1TableSessionsCheckout,
 	postApiCouponV1MemberCouponsUse,
 	postApiStoreV1BusinessClose,
 	postApiStoreV1BusinessOpen,
@@ -39,6 +46,7 @@ import {
 	putApiOrderV1OrdersBatchComplete,
 	putApiTicketV1TicketsBatchComplete,
 	type GetApiOrderV1OrdersResponse,
+	type GetApiOrderV1TableSessionsResponse,
 	type GetApiTableV1ReservationsResponse,
 	type GetApiTicketV1TicketsResponse,
 	type PostApiStoreV1BusinessCurrentResponse,
@@ -46,10 +54,13 @@ import {
 import { useOrgScopeStore } from "@/stores/orgScope"
 import type { OrgScopeSelection } from "@/stores/orgScope"
 import { useTableSeatStore } from "@/stores/tableSeat"
+import type { TableSeatSelection } from "@/stores/tableSeat"
 import { normalizeUrl } from "@/utils"
 import {
 	decodeQrFromImage,
 	resolveArriveVerifyFromRaw,
+	isMemberQrValue,
+	parseMemberQrPayload,
 	type VerifyBusinessType,
 } from "@/utils/arriveVerify"
 import {
@@ -77,9 +88,26 @@ type ClosingTicket = NonNullable<
 type ClosingOrder = NonNullable<
 	GetApiOrderV1OrdersResponse["orders"]
 >[number]
+type ClosingTableSession = NonNullable<
+	GetApiOrderV1TableSessionsResponse["sessions"]
+>[number]
 type ClosingCategory = "reservations" | "tickets" | "orders"
+type ClosingDetailCategory = ClosingCategory | "tableSessions"
+type ClosingPaymentMethod = "cash" | "wechat" | "gold" | "free"
 type JsonRecord = Record<string, unknown>
 type OrderStatusTone = "done" | "live" | "making" | "pending"
+type MemberDetail = NonNullable<
+	Awaited<ReturnType<typeof getApiMemberV1MembersById>>["member"]
+>
+
+interface MemberScanProfile {
+	member: MemberDetail
+	points: string
+	gold: string
+	storedWineQuantity: number
+	couponCount: number
+	timestampWarning: string
+}
 
 interface LatestOrderItem {
 	key: string
@@ -128,12 +156,16 @@ const businessStatusChanging = ref(false)
 const businessCardFlipping = ref(false)
 const isBusinessClosingOpen = ref(false)
 const businessClosingLoading = ref(false)
-const businessClosingError = ref("")
-const businessClosingAction = ref<ClosingCategory | "">("")
-const businessClosingDetail = ref<ClosingCategory | "">("")
-const closingReservations = ref<ClosingReservation[]>([])
-const closingTickets = ref<ClosingTicket[]>([])
-const closingOrders = ref<ClosingOrder[]>([])
+	const businessClosingError = ref("")
+	const businessClosingAction = ref<ClosingCategory | "">("")
+	const businessClosingDetail = ref<ClosingDetailCategory | "">("")
+	const closingReservations = ref<ClosingReservation[]>([])
+	const closingTickets = ref<ClosingTicket[]>([])
+	const closingOrders = ref<ClosingOrder[]>([])
+	const closingTableSessions = ref<ClosingTableSession[]>([])
+	const closingTableSessionAction = ref("")
+	const closingCheckoutSession = ref<ClosingTableSession | null>(null)
+	const closingCheckoutPaymentMethod = ref<ClosingPaymentMethod>("cash")
 const latestOrder = ref<ApiOrder | null>(null)
 const latestOrderLoading = ref(false)
 const latestOrderError = ref("")
@@ -146,6 +178,8 @@ const arriveScanMessage = ref("")
 const arriveScanning = ref(false)
 const arriveImageScanning = ref(false)
 const arriveVerifying = ref(false)
+const memberScanLoading = ref(false)
+const memberScanProfile = ref<MemberScanProfile | null>(null)
 const arriveManualInputRef = ref<HTMLInputElement | null>(null)
 const arriveVerifyPanelRef = ref<HTMLElement | null>(null)
 const arriveScannerVideoRef = ref<HTMLVideoElement | null>(null)
@@ -291,6 +325,143 @@ const resetArriveVerifyCard = () => {
 	arriveManualVerifyType.value = "arrive"
 	arriveScanMessage.value = ""
 	isArriveManualOpen.value = false
+}
+
+const closeMemberScanProfile = () => {
+	if (memberScanLoading.value) return
+	memberScanProfile.value = null
+}
+
+const parseQrTimestamp = (value: string) => {
+	const text = normalizeText(value)
+	if (!text) return null
+
+	if (/^\d{10,13}$/.test(text)) {
+		const milliseconds = text.length === 10 ? Number(text) * 1000 : Number(text)
+		const date = new Date(milliseconds)
+		return Number.isNaN(date.getTime()) ? null : date
+	}
+
+	const date = new Date(text.replace(" ", "T"))
+	return Number.isNaN(date.getTime()) ? null : date
+}
+
+const getMemberQrTimestampWarning = (timestamp: string) => {
+	const date = parseQrTimestamp(timestamp)
+	if (!date) return "会员码时间戳缺失或无法识别，请向会员确认二维码是否为当日生成"
+
+	const today = new Date()
+	if (
+		date.getFullYear() === today.getFullYear() &&
+		date.getMonth() === today.getMonth() &&
+		date.getDate() === today.getDate()
+	) {
+		return ""
+	}
+
+	return "该会员码不是今日生成，请向会员确认后再继续操作"
+}
+
+const formatMemberRegistrationDate = (value?: string) => {
+	const date = value ? new Date(value.replace(" ", "T")) : null
+	if (!date || Number.isNaN(date.getTime())) return "--"
+
+	return date.toLocaleDateString("zh-CN", {
+		day: "2-digit",
+		month: "2-digit",
+		year: "numeric",
+	})
+}
+
+const formatMemberAmount = (value: string | number | undefined) => {
+	const number = Number(value)
+	if (!Number.isFinite(number)) return "0"
+
+	return new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 2 }).format(number)
+}
+
+const formatMemberLevel = (member: MemberDetail) => {
+	const levelName = normalizeText(member.level?.levelName)
+	if (/\bV\s*\d+/i.test(levelName)) return levelName
+
+	const levelNumber = Number(member.level?.sort)
+	const versionLabel = Number.isFinite(levelNumber) && levelNumber >= 0
+		? `V${levelNumber}`
+		: "V0"
+
+	return levelName ? `${versionLabel} ${levelName}` : `${versionLabel} 普通会员`
+}
+
+const loadMemberScanProfile = async (rawValue: string) => {
+	const payload = parseMemberQrPayload(rawValue)
+	if (!payload) {
+		if (!isMemberQrValue(rawValue)) return false
+
+		arriveScanMessage.value = "会员码格式不正确，请确认会员、商户和门店参数"
+		message.warning(arriveScanMessage.value)
+		return true
+	}
+
+	const scope = selectedScope.value
+	if (!scope || payload.merchantId !== scope.merchantId || payload.storeId !== scope.storeId) {
+		arriveScanMessage.value = "该会员码的商户/门店与当前扫码账号不一致"
+		message.warning(arriveScanMessage.value)
+		return true
+	}
+
+	stopArriveScanner()
+	isArriveScannerOpen.value = false
+	memberScanLoading.value = true
+	arriveScanMessage.value = "正在查询会员信息"
+
+	const requestOptions = {
+		errorMessageMode: "none" as const,
+		headers: { "x-store-id": scope.storeId },
+	}
+
+	try {
+		const [memberResult, walletResult, wineResult, couponResult] = await Promise.all([
+			getApiMemberV1MembersById({ id: payload.memberId }, requestOptions),
+			getApiWalletV1Accounts(
+				{ "pageRequest.page": 1, "pageRequest.pageSize": 1, memberId: payload.memberId, merchantId: scope.merchantId },
+				requestOptions,
+			),
+			getApiMemberV1StoredWines(
+				{ "pageRequest.page": 1, "pageRequest.pageSize": 1000, memberId: payload.memberId, merchantId: scope.merchantId, status: "active", storeId: scope.storeId },
+				requestOptions,
+			),
+			getApiCouponV1MemberCoupons(
+				{ "pageRequest.page": 1, "pageRequest.pageSize": 1, memberId: payload.memberId, merchantId: scope.merchantId, status: "available" },
+				requestOptions,
+			),
+		])
+
+		const member = memberResult.member
+		if (!member || normalizeText(member.merchantId) !== scope.merchantId) {
+			throw new Error("Member scope mismatch")
+		}
+
+		const wallet = walletResult.wallets?.[0]
+		memberScanProfile.value = {
+			member,
+			points: normalizeText(wallet?.pointsBalance) || normalizeText(member.currentPoints) || "0",
+			gold: normalizeText(wallet?.goldBalance) || "0",
+			storedWineQuantity: (wineResult.wines ?? []).reduce(
+				(total, wine) => total + (Number(wine.remainingQuantity) || 0),
+				0,
+			),
+			couponCount: Number(couponResult.pageReply?.total) || couponResult.coupons?.length || 0,
+			timestampWarning: getMemberQrTimestampWarning(payload.timestamp),
+		}
+		arriveScanMessage.value = ""
+		return true
+	} catch {
+		arriveScanMessage.value = "会员信息查询失败，请确认会员码有效后重试"
+		message.error(arriveScanMessage.value)
+		return true
+	} finally {
+		memberScanLoading.value = false
+	}
 }
 
 const toggleArriveVerifyCard = () => {
@@ -562,8 +733,9 @@ const submitArriveVerify = async (
 	}
 }
 
-const resolveArriveScannedValue = (rawValue: string) => {
+const resolveArriveScannedValue = async (rawValue: string) => {
 	if (arriveVerifying.value) return true
+	if (await loadMemberScanProfile(rawValue)) return true
 
 	const resolved = resolveArriveRawValue(rawValue)
 
@@ -652,7 +824,7 @@ const openArriveScanner = async () => {
 				stopArriveScanner()
 				isArriveScannerOpen.value = false
 				focusArriveVerifyPanel()
-				resolveArriveScannedValue(rawValue)
+				void resolveArriveScannedValue(rawValue)
 			},
 			{
 				maxScansPerSecond: 12,
@@ -717,7 +889,7 @@ const handleArriveImageSelected = async (event: Event) => {
 
 	try {
 		const rawValue = await decodeQrFromImage(file)
-		const handled = resolveArriveScannedValue(rawValue)
+		const handled = await resolveArriveScannedValue(rawValue)
 
 		if (!handled) {
 			arriveScanMessage.value = "未识别到二维码，请换一张清晰图片"
@@ -960,7 +1132,8 @@ const businessClosingCount = computed(
 	() =>
 		closingReservations.value.length +
 		closingTickets.value.length +
-		closingOrders.value.length,
+		closingOrders.value.length +
+		closingTableSessions.value.length,
 )
 
 const normalizeApiDateTime = (value?: string) =>
@@ -968,6 +1141,20 @@ const normalizeApiDateTime = (value?: string) =>
 
 const BUSINESS_CLOSING_PAGE_SIZE = 100
 const BUSINESS_CLOSING_MAX_PAGES = 20
+
+const closingPaymentMethods: Array<{
+	id: ClosingPaymentMethod
+	label: string
+}> = [
+	{ id: "cash", label: "现金" },
+	{ id: "wechat", label: "微信" },
+	{ id: "gold", label: "金币" },
+	{ id: "free", label: "免支付" },
+]
+
+const isClosingTableSessionEmpty = (session: ClosingTableSession) =>
+	Number(session.activeItemCount ?? 0) <= 0 &&
+	(parseCents(session.totalAmount) ?? 0) <= 0
 
 const closingTicketTypeLabels: Record<string, string> = {
 	points_deposit: "积分存入",
@@ -1114,6 +1301,7 @@ const loadAllClosingOrders = async () => {
 				"pageRequest.pageSize": BUSINESS_CLOSING_PAGE_SIZE,
 				merchantId: scope.merchantId,
 				storeId: scope.storeId,
+				orderType: "consume",
 				startTime:
 					normalizeApiDateTime(currentBusiness.value?.openedAt) ||
 					undefined,
@@ -1128,6 +1316,27 @@ const loadAllClosingOrders = async () => {
 	return items
 }
 
+const loadAllClosingTableSessions = async () => {
+	const scope = selectedScope.value
+	if (!scope) return []
+
+	const items: ClosingTableSession[] = []
+	for (let page = 1; page <= BUSINESS_CLOSING_MAX_PAGES; page += 1) {
+		const result = await getApiOrderV1TableSessions({
+			"pageRequest.page": page,
+			"pageRequest.pageSize": BUSINESS_CLOSING_PAGE_SIZE,
+			merchantId: scope.merchantId,
+			storeId: scope.storeId,
+			status: "open",
+		})
+		const pageItems = result.sessions ?? []
+		items.push(...pageItems)
+		if (pageItems.length < BUSINESS_CLOSING_PAGE_SIZE) break
+	}
+
+	return items
+}
+
 const loadBusinessClosingData = async () => {
 	if (!selectedScope.value || businessClosingLoading.value) return
 
@@ -1135,14 +1344,16 @@ const loadBusinessClosingData = async () => {
 	businessClosingError.value = ""
 
 	try {
-		const [reservations, tickets, orders] = await Promise.all([
+		const [reservations, tickets, orders, tableSessions] = await Promise.all([
 			loadAllClosingReservations(),
 			loadAllClosingTickets(),
 			loadAllClosingOrders(),
+			loadAllClosingTableSessions(),
 		])
 		closingReservations.value = reservations
 		closingTickets.value = tickets
 		closingOrders.value = orders
+		closingTableSessions.value = tableSessions
 	} catch {
 		businessClosingError.value = "营业数据加载失败，请重试"
 	} finally {
@@ -1157,10 +1368,72 @@ const openBusinessClosing = () => {
 }
 
 const closeBusinessClosing = () => {
-	if (businessClosingAction.value || businessStatusChanging.value)
+	if (
+		businessClosingAction.value ||
+		closingTableSessionAction.value ||
+		businessStatusChanging.value
+	)
 		return
 	isBusinessClosingOpen.value = false
 	businessClosingDetail.value = ""
+}
+
+const openClosingTableCheckout = (session: ClosingTableSession) => {
+	if (!session.id || closingTableSessionAction.value) return
+	closingCheckoutPaymentMethod.value = "cash"
+	closingCheckoutSession.value = session
+}
+
+const closeClosingTableCheckout = () => {
+	if (closingTableSessionAction.value) return
+	closingCheckoutSession.value = null
+}
+
+const checkoutClosingTableSession = async () => {
+	const session = closingCheckoutSession.value
+	const sessionId = normalizeText(session?.id)
+	if (!sessionId || closingTableSessionAction.value) return
+
+	closingTableSessionAction.value = sessionId
+	try {
+		await postApiOrderV1TableSessionsCheckout({
+			paymentMethod: closingCheckoutPaymentMethod.value,
+			remark: "营业收口桌位结账",
+			tableSessionId: sessionId,
+		})
+		message.success(`${session?.table?.name || "桌位"} 已结账`)
+		closingCheckoutSession.value = null
+		await loadBusinessClosingData()
+	} catch {
+		message.error("桌位结账失败，请检查账单后重试")
+	} finally {
+		closingTableSessionAction.value = ""
+	}
+}
+
+const cancelClosingEmptyTableSession = async (session: ClosingTableSession) => {
+	const sessionId = normalizeText(session.id)
+	if (!sessionId || closingTableSessionAction.value) return
+	if (!isClosingTableSessionEmpty(session)) {
+		message.warning("该桌位存在挂账，请先结账")
+		return
+	}
+	if (!window.confirm(`确认取消 ${session.table?.name || "该桌位"} 的空台记录？`))
+		return
+
+	closingTableSessionAction.value = sessionId
+	try {
+		await postApiOrderV1TableSessionsCancel({
+			cancelReason: "营业收口空台取消",
+			tableSessionId: sessionId,
+		})
+		message.success(`${session.table?.name || "桌位"} 已取消开台`)
+		await loadBusinessClosingData()
+	} catch {
+		message.error("空台取消失败，请稍后重试")
+	} finally {
+		closingTableSessionAction.value = ""
+	}
 }
 
 const completeBusinessClosingCategory = async (
@@ -1636,6 +1909,10 @@ const openTablePicker = () => {
 	isTablePickerOpen.value = true
 }
 
+const handleTableSeatSelected = (_selection: TableSeatSelection) => {
+	void router.push({ name: "menu" })
+}
+
 const openScopePicker = () => {
 	isScopePickerOpen.value = true
 
@@ -1707,7 +1984,6 @@ const selectScope = (merchantId?: string, storeId?: string) => {
 				<TableOutlined class="home-action-icon" />
 				<span>TABLE</span>
 				<strong>开台</strong>
-				<small>牌桌管理</small>
 			</button>
 
 			<section
@@ -1730,7 +2006,6 @@ const selectScope = (merchantId?: string, storeId?: string) => {
 					<QrcodeOutlined class="home-action-icon" />
 					<span>VERIFY</span>
 					<strong>核验</strong>
-					<small>预约 / 礼品券</small>
 				</button>
 
 				<div
@@ -1869,6 +2144,99 @@ const selectScope = (merchantId?: string, storeId?: string) => {
 					</button>
 				</div>
 			</div>
+		</section>
+
+		<section
+			v-if="memberScanProfile"
+			class="table-picker-overlay home-member-profile-overlay"
+			role="dialog"
+			aria-modal="true"
+			aria-labelledby="home-member-profile-title"
+			@click.self="closeMemberScanProfile"
+			@keydown.esc="closeMemberScanProfile"
+		>
+			<article class="home-member-profile-dialog">
+				<div
+					v-if="memberScanProfile.timestampWarning"
+					class="home-member-profile-warning"
+					role="alert"
+				>
+					<strong>会员码日期提醒</strong>
+					<span>{{ memberScanProfile.timestampWarning }}</span>
+				</div>
+
+				<header class="home-member-profile-head">
+					<div class="home-member-profile-identity">
+						<img
+							v-if="memberScanProfile.member.avatarUrl"
+							:src="normalizeUrl(memberScanProfile.member.avatarUrl)"
+							alt=""
+						/>
+						<span v-else aria-hidden="true">
+							{{ (memberScanProfile.member.nickname || "会").slice(0, 1) }}
+						</span>
+						<div class="home-member-profile-copy">
+							<p>会员核验</p>
+							<h2 id="home-member-profile-title">
+								{{ memberScanProfile.member.nickname || "未设置昵称" }}
+							</h2>
+							<div class="home-member-profile-meta">
+								<strong>
+									<CrownOutlined />
+									{{ formatMemberLevel(memberScanProfile.member) }}
+								</strong>
+							</div>
+						</div>
+					</div>
+
+					<button
+						class="table-picker-close"
+						type="button"
+						aria-label="关闭会员信息"
+						@click="closeMemberScanProfile"
+					>
+						<CloseOutlined />
+					</button>
+				</header>
+
+				<div class="home-member-profile-details">
+					<div>
+						<span>会员手机号</span>
+						<strong>{{ memberScanProfile.member.phone || "未登记手机号" }}</strong>
+					</div>
+					<div>
+						<span>注册日期</span>
+						<strong>{{ formatMemberRegistrationDate(memberScanProfile.member.createdAt) }}</strong>
+					</div>
+				</div>
+
+				<dl class="home-member-profile-stats">
+					<div>
+						<dt>成长值</dt>
+						<dd>{{ formatMemberAmount(memberScanProfile.member.totalGrowth) }}</dd>
+					</div>
+					<div>
+						<dt>积分</dt>
+						<dd>{{ formatMemberAmount(memberScanProfile.points) }}</dd>
+					</div>
+					<div>
+						<dt>金币</dt>
+						<dd>{{ formatMemberAmount(memberScanProfile.gold) }}</dd>
+					</div>
+					<div>
+						<dt>存酒</dt>
+						<dd>{{ formatMemberAmount(memberScanProfile.storedWineQuantity) }}<small>瓶</small></dd>
+					</div>
+					<div>
+						<dt>优惠券</dt>
+						<dd>{{ formatMemberAmount(memberScanProfile.couponCount) }}<small>张</small></dd>
+					</div>
+				</dl>
+
+				<button class="home-member-profile-done" type="button" @click="closeMemberScanProfile">
+					确认
+				</button>
+			</article>
 		</section>
 
 		<input
@@ -2161,6 +2529,28 @@ const selectScope = (merchantId?: string, storeId?: string) => {
 								}}
 							</button>
 						</section>
+
+						<section class="business-closing-card">
+							<button
+								type="button"
+								class="business-closing-card-main"
+								@click="businessClosingDetail = 'tableSessions'"
+							>
+								<span>
+									<strong>开台中桌位</strong>
+									<small>需逐桌结账或空台取消</small>
+								</span>
+								<em>{{ closingTableSessions.length }}</em>
+							</button>
+							<button
+								type="button"
+								class="business-closing-complete is-detail"
+								:disabled="!closingTableSessions.length"
+								@click="businessClosingDetail = 'tableSessions'"
+							>
+								逐条处理
+							</button>
+						</section>
 					</div>
 
 					<footer class="business-closing-footer">
@@ -2196,9 +2586,11 @@ const selectScope = (merchantId?: string, storeId?: string) => {
 									{{
 										businessClosingDetail === "reservations"
 											? "预约记录"
-											: businessClosingDetail === "tickets"
-											? "待处理工单"
-											: "待处理订单"
+										: businessClosingDetail === "tickets"
+										? "待处理工单"
+										: businessClosingDetail === "tableSessions"
+										? "开台中桌位"
+										: "待处理订单"
 									}}
 								</h3>
 							</div>
@@ -2250,6 +2642,49 @@ const selectScope = (merchantId?: string, storeId?: string) => {
 									<small>申请时间：{{ item.createdAt || "--" }}</small>
 								</article>
 							</template>
+							<template
+								v-else-if="businessClosingDetail === 'tableSessions'"
+							>
+								<article
+									v-for="item in closingTableSessions"
+									:key="item.id"
+									class="business-closing-table-session"
+								>
+									<strong>{{ item.table?.name || "未命名桌位" }}</strong>
+									<span>{{ formatMoney(item.totalAmount) }}</span>
+									<small>
+										{{ item.guestCount || 0 }} 人 ·
+										{{ item.activeItemCount || 0 }} 项挂账 ·
+										{{ item.sessionNo || "无会话编号" }}
+									</small>
+									<small>开台时间：{{ item.openedAt || "--" }}</small>
+									<div class="business-closing-table-actions">
+										<button
+											type="button"
+											class="is-cancel"
+											:disabled="
+												!isClosingTableSessionEmpty(item) ||
+												Boolean(closingTableSessionAction)
+											"
+											@click="cancelClosingEmptyTableSession(item)"
+										>
+											{{
+												closingTableSessionAction === item.id
+													? "处理中"
+													: "空台取消"
+											}}
+										</button>
+										<button
+											type="button"
+											class="is-checkout"
+											:disabled="Boolean(closingTableSessionAction)"
+											@click="openClosingTableCheckout(item)"
+										>
+											结账
+										</button>
+									</div>
+								</article>
+							</template>
 							<template v-else>
 								<article v-for="item in closingOrders" :key="item.id">
 									<strong>{{ getClosingMemberName(item) }}</strong>
@@ -2264,12 +2699,78 @@ const selectScope = (merchantId?: string, storeId?: string) => {
 										? !closingReservations.length
 										: businessClosingDetail === 'tickets'
 										? !closingTickets.length
+										: businessClosingDetail === 'tableSessions'
+										? !closingTableSessions.length
 										: !closingOrders.length
 								"
 							>
 								暂无待处理数据
 							</p>
 						</div>
+
+						<section
+							v-if="closingCheckoutSession"
+							class="business-closing-checkout"
+							role="dialog"
+							aria-modal="true"
+							aria-labelledby="closing-table-checkout-title"
+						>
+							<header>
+								<div>
+									<small>桌位结账</small>
+									<h4 id="closing-table-checkout-title">
+										{{ closingCheckoutSession.table?.name || "未命名桌位" }}
+									</h4>
+								</div>
+								<button
+									type="button"
+									aria-label="关闭结账"
+									:disabled="Boolean(closingTableSessionAction)"
+									@click="closeClosingTableCheckout"
+								>
+									<CloseOutlined />
+								</button>
+							</header>
+							<div class="business-closing-checkout-summary">
+								<span>应结金额</span>
+								<strong>{{ formatMoney(closingCheckoutSession.totalAmount) }}</strong>
+								<small>
+									{{ closingCheckoutSession.activeItemCount || 0 }} 项挂账 ·
+									{{ closingCheckoutSession.guestCount || 0 }} 人
+								</small>
+							</div>
+							<div class="business-closing-payment-methods" aria-label="支付方式">
+								<button
+									v-for="method in closingPaymentMethods"
+									:key="method.id"
+									type="button"
+									:class="{ 'is-selected': closingCheckoutPaymentMethod === method.id }"
+									:aria-pressed="closingCheckoutPaymentMethod === method.id"
+									:disabled="Boolean(closingTableSessionAction)"
+									@click="closingCheckoutPaymentMethod = method.id"
+								>
+									{{ method.label }}
+								</button>
+							</div>
+							<footer>
+								<button
+									type="button"
+									class="is-secondary"
+									:disabled="Boolean(closingTableSessionAction)"
+									@click="closeClosingTableCheckout"
+								>
+									返回
+								</button>
+								<button
+									type="button"
+									class="is-primary"
+									:disabled="Boolean(closingTableSessionAction)"
+									@click="checkoutClosingTableSession"
+								>
+									{{ closingTableSessionAction ? "结账中" : "确认结账" }}
+								</button>
+							</footer>
+						</section>
 					</section>
 				</div>
 			</section>
@@ -2447,7 +2948,10 @@ const selectScope = (merchantId?: string, storeId?: string) => {
 			<ArrowRightOutlined class="home-card-arrow" />
 		</RouterLink>
 
-		<TableSeatPicker v-model:open="isTablePickerOpen" />
+		<TableSeatPicker
+			v-model:open="isTablePickerOpen"
+			@selected="handleTableSeatSelected"
+		/>
 
 		<Teleport to="body">
 			<section

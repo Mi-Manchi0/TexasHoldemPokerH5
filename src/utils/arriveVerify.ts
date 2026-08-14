@@ -10,6 +10,14 @@ export interface ArriveVerifyPayload {
 
 export type VerifyBusinessType = 'arrive' | 'giftCoupon'
 
+export interface MemberQrPayload {
+  memberId: string
+  merchantId: string
+  storeId: string
+  timestamp: string
+  type: 'user'
+}
+
 export type ArriveVerifyResolveResult =
   | { status: 'empty' }
   | { status: 'invalid'; message: string }
@@ -25,6 +33,37 @@ const normalizeText = (value: unknown) => {
 
   return String(value).trim()
 }
+
+const getQrSearchParams = (rawValue: string) => {
+  const text = normalizeText(rawValue)
+  if (!text) return null
+
+  try {
+    return new URL(text).searchParams
+  } catch {
+    return new URLSearchParams(text.startsWith('?') ? text.slice(1) : text)
+  }
+}
+
+export const parseMemberQrPayload = (rawValue: string): MemberQrPayload | null => {
+  const params = getQrSearchParams(rawValue)
+  if (!params || normalizeText(params.get('type')).toLowerCase() !== 'user') return null
+
+  const memberId = normalizeText(params.get('u'))
+  const merchantId = normalizeText(params.get('m'))
+  const storeId = normalizeText(params.get('s'))
+  const timestamp =
+    normalizeText(params.get('t')) ||
+    normalizeText(params.get('ts')) ||
+    normalizeText(params.get('timestamp'))
+
+  if (!memberId || !merchantId || !storeId) return null
+
+  return { memberId, merchantId, storeId, timestamp, type: 'user' }
+}
+
+export const isMemberQrValue = (rawValue: string) =>
+  normalizeText(getQrSearchParams(rawValue)?.get('type')).toLowerCase() === 'user'
 
 export const parseArriveVerifyPayload = (rawValue: string): ArriveVerifyPayload | null => {
   const text = normalizeText(rawValue)

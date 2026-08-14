@@ -28,6 +28,7 @@ interface TableSeat {
   id: string
   name: string
   note: string
+  opened: boolean
   selectable: boolean
   status: SeatStatus
   statusText: string
@@ -63,7 +64,7 @@ const selectedSeat = computed(() => {
   for (const group of tableGroups.value) {
     const seat = group.seats.find((item) => item.id === selectedSeatId.value)
 
-    if (seat?.selectable) return seat
+    if (seat?.selectable && !seat.opened) return seat
   }
 
   return null
@@ -75,7 +76,15 @@ const totalTableSeats = computed(() =>
 
 const totalSelectableSeats = computed(() =>
   tableGroups.value.reduce(
-    (total, group) => total + group.seats.filter((seat) => seat.selectable).length,
+    (total, group) =>
+      total + group.seats.filter((seat) => seat.selectable && !seat.opened).length,
+    0,
+  ),
+)
+
+const totalOpenedSeats = computed(() =>
+  tableGroups.value.reduce(
+    (total, group) => total + group.seats.filter((seat) => seat.opened).length,
     0,
   ),
 )
@@ -209,6 +218,7 @@ const getTableNote = (table: ApiTable, openSession?: ApiTableSession) => {
 const createTableGroups = (tables: ApiTable[], sessions: ApiTableSession[]) => {
   const openSessionMap = getOpenSessionMap(sessions)
   const groupMap = new Map<string, TableGroup>()
+  const openedSeats: TableSeat[] = []
 
   tables.forEach((table) => {
     const tableId = normalizeText(table.id)
@@ -229,17 +239,28 @@ const createTableGroups = (tables: ApiTable[], sessions: ApiTableSession[]) => {
     const openSession = openSessionMap.get(tableId)
     const status = getTableStatus(table, openSession)
 
-    currentGroup.seats.push({
+    // The picker only exposes tables that can start or continue an order.
+    if (!status.selectable) return
+
+    const seat = {
       id: tableId,
       name: normalizeText(table.name) || `桌位 ${tableId}`,
       note: getTableNote(table, openSession),
+      opened: Boolean(openSession),
       ...status,
-    })
+    }
+
+    if (openSession) {
+      openedSeats.push(seat)
+      return
+    }
+
+    currentGroup.seats.push(seat)
 
     groupMap.set(groupId, currentGroup)
   })
 
-  return [...groupMap.values()]
+  const availableGroups = [...groupMap.values()]
     .map((group) => ({
       ...group,
       seats: [...group.seats].sort((first, second) => compareText(first.name, second.name)),
@@ -250,6 +271,19 @@ const createTableGroups = (tables: ApiTable[], sessions: ApiTableSession[]) => {
         compareText(first.name, second.name) ||
         compareText(first.id, second.id),
     )
+
+  if (!openedSeats.length) return availableGroups
+
+  return [
+    {
+      id: 'opened-tables',
+      label: 'IN SERVICE',
+      name: '已开台桌台',
+      seats: openedSeats.sort((first, second) => compareText(first.name, second.name)),
+      sort: Number.MIN_SAFE_INTEGER,
+    },
+    ...availableGroups,
+  ]
 }
 
 const loadTableList = async (scope: ActiveScope) => {
@@ -364,14 +398,18 @@ const closeTablePicker = () => {
 const selectSeat = (seat: TableSeat) => {
   if (!seat.selectable) return
 
+  if (seat.opened) {
+    commitTableSeat(seat)
+    return
+  }
+
   selectedSeatId.value = seat.id
 }
 
-const confirmTableSeat = () => {
+const commitTableSeat = (seat: TableSeat) => {
   const scope = selectedScope.value
-  const seat = selectedSeat.value
 
-  if (!seat || !scope) return
+  if (!scope) return
 
   tableSeatStore.setSelectedSeat({
     id: seat.id,
@@ -387,8 +425,15 @@ const confirmTableSeat = () => {
     emit('selected', tableSeatStore.selected)
   }
 
-  message.success(`${seat.name} 桌位已选择`)
+  message.success(seat.opened ? `${seat.name} 已开台，正在进入点单` : `${seat.name} 桌位已选择`)
   closeTablePicker()
+}
+
+const confirmTableSeat = () => {
+  const seat = selectedSeat.value
+  if (!seat) return
+
+  commitTableSeat(seat)
 }
 
 watch(
@@ -421,15 +466,16 @@ watch(
 </script>
 
 <template>
-  <section
-    v-if="props.open"
-    class="table-picker-overlay"
-    role="dialog"
-    aria-modal="true"
-    aria-label="选择桌位"
-    @click.self="closeTablePicker"
-  >
-    <div class="table-picker-sheet">
+  <Teleport to="body">
+    <section
+      v-if="props.open"
+      class="table-picker-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="选择桌位"
+      @click.self="closeTablePicker"
+    >
+      <div class="table-picker-sheet">
       <header class="table-picker-head">
         <div>
           <p>OPEN TABLE</p>
@@ -443,12 +489,12 @@ watch(
 
       <div class="table-picker-stats" aria-label="桌台概览">
         <span>
-          <strong>{{ tableGroups.length }}</strong>
-          <small>桌台</small>
+          <strong>{{ totalOpenedSeats }}</strong>
+          <small>已开台</small>
         </span>
         <span>
           <strong>{{ totalSelectableSeats }}</strong>
-          <small>可选</small>
+          <small>可开台</small>
         </span>
       </div>
 
@@ -478,6 +524,7 @@ watch(
               type="button"
               :disabled="!seat.selectable || tablePickerLoading"
               :aria-pressed="selectedSeatId === seat.id"
+              :aria-label="seat.opened ? `${seat.name}，已开台，点击进入点单` : undefined"
               @click="selectSeat(seat)"
             >
               <span class="table-seat-status">{{ seat.statusText }}</span>
@@ -497,9 +544,10 @@ watch(
           :disabled="!selectedSeat || tablePickerLoading"
           @click="confirmTableSeat"
         >
-          确认选择
+          确认开台
         </button>
       </footer>
-    </div>
-  </section>
+      </div>
+    </section>
+  </Teleport>
 </template>
