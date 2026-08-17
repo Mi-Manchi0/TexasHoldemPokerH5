@@ -762,6 +762,20 @@ const resolveArriveScannedValue = async (rawValue: string) => {
 	return true
 }
 
+const calculateArriveScanRegion = (video: HTMLVideoElement) => {
+	const regionSize = Math.round(Math.min(video.videoWidth, video.videoHeight) * 0.9)
+	const decodeSize = Math.min(800, regionSize)
+
+	return {
+		x: Math.round((video.videoWidth - regionSize) / 2),
+		y: Math.round((video.videoHeight - regionSize) / 2),
+		width: regionSize,
+		height: regionSize,
+		downScaledWidth: decodeSize,
+		downScaledHeight: decodeSize,
+	}
+}
+
 const openArriveScanner = async () => {
 	if (
 		!ensureArriveVerifyScope() ||
@@ -827,12 +841,14 @@ const openArriveScanner = async () => {
 				void resolveArriveScannedValue(rawValue)
 			},
 			{
+				calculateScanRegion: calculateArriveScanRegion,
 				maxScansPerSecond: 12,
 				onDecodeError: () => undefined,
 				preferredCamera: "environment",
 				returnDetailedScanResult: true,
 			},
 		)
+		scanner.setInversionMode("both")
 
 		arriveQrScanner = scanner
 		arriveScanning.value = true
