@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   BellOutlined,
+  ControlOutlined,
   DownloadOutlined,
   QrcodeOutlined,
   SettingOutlined,
@@ -43,6 +44,7 @@ const serviceLinks: ServiceLink[] = [
   { icon: UploadOutlined, label: '存酒', meta: '会员存酒', to: { name: 'wine-storage', query: { mode: 'deposit' } } },
   { icon: DownloadOutlined, label: '取酒', meta: '会员取酒', to: { name: 'wine-storage', query: { mode: 'withdraw' } } },
   { icon: QrcodeOutlined, label: '扫码核验', meta: '预约到店', to: { name: 'home', query: { action: 'arrive-verify' } } },
+  { icon: ControlOutlined, label: '赛事遥控', meta: '扫码控制赛事大屏', to: { name: 'tournament-remote' } },
   { icon: SettingOutlined, label: '设置', meta: '账号设置', to: { name: 'settings' } },
 ]
 </script>

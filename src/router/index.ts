@@ -9,6 +9,7 @@ import OrdersView from '@/views/OrdersView.vue'
 import PointsDepositView from '@/views/PointsDepositView.vue'
 import SettingsView from '@/views/SettingsView.vue'
 import WineStorageView from '@/views/WineStorageView.vue'
+import TournamentRemoteView from '@/views/TournamentRemoteView.vue'
 import { clearAuthSession, getToken } from '@/utils/auth'
 import { setHttpConfig } from '@/utils/http'
 
@@ -19,6 +20,14 @@ const routes: RouteRecordRaw[] = [
     component: App,
     meta: {
       guestOnly: true,
+    },
+  },
+  {
+    path: '/tournament-remote',
+    name: 'tournament-remote',
+    component: TournamentRemoteView,
+    meta: {
+      requiresAuth: true,
     },
   },
   {
