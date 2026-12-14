@@ -333,4 +333,43 @@ onBeforeUnmount(stop)
 .tr-scan-file {
   display: none;
 }
+/* ScaleBar dark remote scan sheet */
+.tr-scan-dialog {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(160deg, #161616, #070707);
+  color: #f5f5f5;
+}
+
+.tr-scan-head p {
+  color: #8c8c8c;
+}
+
+.tr-scan-head h2 {
+  color: #fff;
+}
+
+.tr-scan-close {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: #fff;
+}
+
+.tr-scan-frame::before,
+.tr-scan-frame::after {
+  border-color: #ff2b2b;
+}
+
+.tr-scan-status {
+  color: #8c8c8c;
+}
+
+.tr-scan-secondary {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: #f2f2f2;
+}
+
+.tr-scan-secondary:active {
+  background: rgba(225, 6, 0, 0.18);
+}
 </style>

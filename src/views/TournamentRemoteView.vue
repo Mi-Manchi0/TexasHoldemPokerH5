@@ -36,6 +36,27 @@ import {
   type RemoteRosterMember,
   type RemoteState,
 } from "@/services/tournament/remote"
+import {
+  CARD_RANKS,
+  CARD_SUITS,
+  formatBounty,
+  normalizeConfig,
+  suitGlyph,
+  suitIsRed,
+  type CardSuit,
+  type LuckyCard,
+} from "@/services/tournament/model"
+import {
+  activeMode,
+  activeScheme,
+  addMode,
+  addScheme,
+  removeScheme,
+  schemeSummary,
+  setActiveScheme,
+  type TournamentLibrary,
+} from "@/services/tournament/library"
+import { loadH5Library, saveH5Library } from "@/services/tournament/library-store"
 import { normalizeUrl } from "@/utils"
 
 type MemberRow = NonNullable<Awaited<ReturnType<typeof getApiMemberV1Members>>["members"]>[number]
@@ -75,6 +96,16 @@ const playersDraft = ref(0)
 const prizeDraft = ref(0)
 const guaranteeDraft = ref(0)
 const announcementDraft = ref("")
+const library = ref<TournamentLibrary>(loadH5Library())
+const addingMode = ref(false)
+const addingScheme = ref(false)
+const modeDraft = ref("")
+const schemeDraft = ref("")
+const pendingDeleteScheme = ref("")
+const luckyDraft = ref<Array<{ rank: string; suit: CardSuit }>>([
+  { rank: "", suit: "spades" },
+  { rank: "", suit: "hearts" },
+])
 let pollTimer: number | undefined
 let clockTimer: number | undefined
 let polling = false
@@ -135,6 +166,31 @@ const prizeText = computed(() => {
   return value ? formatMoney(value, String(config.value?.currency || "CNY")) : "—"
 })
 const selectedIds = computed(() => new Set(selectedMembers.value.map((member) => member.id)))
+const libraryMode = computed(() => activeMode(library.value))
+const libraryScheme = computed(() => activeScheme(library.value))
+const modeText = computed(() => state.value?.mode || String(config.value?.mode || libraryMode.value.name))
+const activeBounty = computed(() => Number(state.value?.entry?.bounty) || 0)
+const stopReentry = computed(() => String(state.value?.entry?.label || "").includes("停止复活"))
+const PROGRESS_SEGMENTS = 48
+const progressRange = Array.from({ length: PROGRESS_SEGMENTS }, (_, index) => index)
+const liveProgress = computed(() => {
+  const value = state.value
+  if (!value) return 0
+  if (value.status === "finished") return 0
+  if (value.status === "idle") return 1
+  const duration = Math.max(1, Number(value.entry?.durationSec) || 0) * 1000
+  if (!duration) return 0
+  return Math.max(0, Math.min(1, remainingMs.value / duration))
+})
+const litSegments = computed(() => {
+  if (!state.value) return 0
+  if (state.value.status === "finished") return 0
+  return Math.max(1, Math.round(liveProgress.value * PROGRESS_SEGMENTS))
+})
+const blinkSegments = computed(
+  () => state.value?.status === "running" || state.value?.status === "handForHand" || !!state.value?.isBreak,
+)
+const luckyCards = computed(() => luckyDraft.value.filter((slot) => !!slot.rank).slice(0, 2))
 
 function formatClock(ms: number): string {
   const total = Math.max(0, Math.ceil(ms / 1000))
@@ -197,6 +253,35 @@ function syncDrafts(): void {
   }
 }
 
+function syncLuckyDraft(): void {
+  if (busy.value) return
+  const hand = state.value?.luckyHand || []
+  luckyDraft.value = [
+    hand[0] ? { ...hand[0] } : { rank: "", suit: "spades" },
+    hand[1] ? { ...hand[1] } : { rank: "", suit: "hearts" },
+  ]
+}
+
+function alignLibraryWithConfig(target?: RemoteConfig): void {
+  if (!target) return
+  const normalized = normalizeConfig(target)
+  for (const mode of library.value.modes) {
+    const scheme = mode.schemes.find((item) => item.config.id === normalized.id)
+    if (scheme) {
+      library.value.activeModeId = mode.id
+      library.value.activeSchemeId = scheme.id
+      saveH5Library(library.value)
+      return
+    }
+  }
+  const mode = library.value.modes.find((item) => item.id === normalized.mode || item.name === normalized.mode)
+  if (mode) {
+    library.value.activeModeId = mode.id
+    library.value.activeSchemeId = mode.schemes[0].id
+    saveH5Library(library.value)
+  }
+}
+
 function applyState(next: RemoteState | undefined): void {
   if (!next) return
   const target = pairing.value
@@ -212,11 +297,14 @@ function applyState(next: RemoteState | undefined): void {
     message.success("大屏已执行")
   }
   syncDrafts()
+  syncLuckyDraft()
 }
 
 function applyBundle(nextState: RemoteState | undefined, nextConfig: RemoteConfig | undefined): void {
   config.value = nextConfig
   applyState(nextState)
+  alignLibraryWithConfig(nextConfig)
+  syncLuckyDraft()
   if (!nextState) {
     connectionError.value = "已连接后台，但还没有收到大屏状态。请确认大屏已打开并启用手机遥控。"
   } else {
@@ -293,10 +381,12 @@ async function poll(): Promise<void> {
     } else if (!state.value) {
       connectionError.value = "还没有收到大屏状态。请确认大屏已打开并启用手机遥控。"
     }
-    if (!config.value) {
+    const configChanged = !!nextState && !!nextState.configId && nextState.configId !== String(config.value?.id || "")
+    if (!config.value || configChanged) {
       const bundle = await current.readBundle()
       if (bundle.config) {
         config.value = bundle.config
+        alignLibraryWithConfig(bundle.config)
         syncDrafts()
       }
       if (bundle.state) applyState(bundle.state)
@@ -337,6 +427,115 @@ async function send(type: RemoteCommandType, payload: RemoteCommandPayload = {})
   } finally {
     busy.value = false
   }
+}
+
+async function switchLibraryScheme(modeId: string, schemeId: string): Promise<void> {
+  if (busy.value) return
+  if (!setActiveScheme(library.value, modeId, schemeId)) return
+  saveH5Library(library.value)
+  const scheme = activeScheme(library.value)
+  const ok = await send("setConfig", { config: scheme.config as unknown as RemoteConfig })
+  if (!ok) return
+  config.value = scheme.config as unknown as RemoteConfig
+  syncDrafts()
+  message.success(`已下发「${libraryMode.value.name} · ${scheme.name}」`)
+}
+
+function switchLibraryMode(modeId: string): void {
+  const mode = library.value.modes.find((item) => item.id === modeId)
+  if (!mode || !mode.schemes.length) return
+  void switchLibraryScheme(mode.id, mode.schemes[0].id)
+}
+
+async function confirmAddMode(): Promise<void> {
+  const name = modeDraft.value.trim()
+  if (!name) {
+    message.warning("请输入模式名称")
+    return
+  }
+  if (library.value.modes.some((mode) => mode.id === name)) {
+    message.warning("该模式已存在")
+    return
+  }
+  const mode = addMode(library.value, name)
+  saveH5Library(library.value)
+  addingMode.value = false
+  modeDraft.value = ""
+  await switchLibraryScheme(mode.id, mode.schemes[0].id)
+}
+
+async function confirmAddScheme(): Promise<void> {
+  const name = schemeDraft.value.trim() || `${libraryScheme.value.name} 副本`
+  const scheme = addScheme(library.value, name)
+  saveH5Library(library.value)
+  addingScheme.value = false
+  schemeDraft.value = ""
+  await switchLibraryScheme(scheme.mode, scheme.id)
+}
+
+async function confirmDeleteScheme(schemeId: string): Promise<void> {
+  const wasActive = library.value.activeSchemeId === schemeId
+  if (!removeScheme(library.value, schemeId)) {
+    message.warning("每个模式至少保留一个方案")
+    return
+  }
+  saveH5Library(library.value)
+  pendingDeleteScheme.value = ""
+  if (wasActive) {
+    await switchLibraryScheme(library.value.activeModeId, library.value.activeSchemeId)
+  } else {
+    message.success("已删除方案")
+  }
+}
+
+async function pushLuckyHand(): Promise<void> {
+  if (busy.value) return
+  const cards: LuckyCard[] = luckyDraft.value
+    .filter((slot) => !!slot.rank)
+    .map((slot) => ({ rank: slot.rank as LuckyCard["rank"], suit: slot.suit }))
+    .filter(
+      (card, index, list) =>
+        list.findIndex((item) => item.rank === card.rank && item.suit === card.suit) === index,
+    )
+    .slice(0, 2)
+  const ok = await send("setLuckyHand", { luckyHand: cards })
+  if (ok) message.success("幸运手牌已同步到大屏")
+}
+
+function setLuckyRank(index: number, event: Event): void {
+  luckyDraft.value[index].rank = (event.target as HTMLSelectElement).value
+  void pushLuckyHand()
+}
+
+function setLuckySuit(index: number, event: Event): void {
+  luckyDraft.value[index].suit = (event.target as HTMLSelectElement).value as CardSuit
+  void pushLuckyHand()
+}
+
+function randomLuckyHand(): void {
+  if (busy.value) return
+  const deck: LuckyCard[] = []
+  for (const suit of CARD_SUITS) {
+    for (const rank of CARD_RANKS) deck.push({ rank, suit: suit.value })
+  }
+  const picked: LuckyCard[] = []
+  while (picked.length < 2 && deck.length) {
+    const index = Math.floor(Math.random() * deck.length)
+    picked.push(deck.splice(index, 1)[0])
+  }
+  luckyDraft.value = [
+    picked[0] ? { ...picked[0] } : { rank: "", suit: "spades" },
+    picked[1] ? { ...picked[1] } : { rank: "", suit: "hearts" },
+  ]
+  void pushLuckyHand()
+}
+
+function clearLuckyHand(): void {
+  luckyDraft.value = [
+    { rank: "", suit: "spades" },
+    { rank: "", suit: "hearts" },
+  ]
+  void pushLuckyHand()
 }
 
 function toggleClock(): void {
@@ -501,6 +700,15 @@ function disconnect(clearPairing = true): void {
   members.value = []
   memberTotal.value = 0
   memberPage.value = 1
+  addingMode.value = false
+  addingScheme.value = false
+  modeDraft.value = ""
+  schemeDraft.value = ""
+  pendingDeleteScheme.value = ""
+  luckyDraft.value = [
+    { rank: "", suit: "spades" },
+    { rank: "", suit: "hearts" },
+  ]
   if (clearPairing) pairing.value = null
 }
 
@@ -583,6 +791,7 @@ onBeforeUnmount(() => {
       <button type="button" class="trm-icon-button" aria-label="返回" @click="back">
         <ArrowLeft :size="20" />
       </button>
+      <span class="trm-brand-mark" aria-hidden="true"></span>
       <div class="trm-head-copy">
         <p>TOURNAMENT REMOTE</p>
         <h1>赛事遥控</h1>
@@ -609,16 +818,28 @@ onBeforeUnmount(() => {
     <template v-else>
       <section class="trm-timer-card" :class="{ 'is-break': state?.isBreak, 'is-paused': state?.status === 'paused' }">
         <div class="trm-timer-head">
-          <span>{{ state?.configName || config?.name || "赛事大屏" }}</span>
+          <div class="trm-timer-id">
+            <span>{{ state?.configName || config?.name || "赛事大屏" }}</span>
+            <small>{{ modeText }}</small>
+          </div>
           <button type="button" class="trm-rescan" @click="rescan">
             <RefreshCw :size="14" />重新扫码
           </button>
         </div>
         <p class="trm-level">{{ levelText }}</p>
         <div class="trm-clock">{{ clockText }}</div>
+        <div class="trm-progress" aria-hidden="true">
+          <span
+            v-for="index in progressRange"
+            :key="index"
+            :class="{ lit: index < litSegments, 'next-out': index === litSegments - 1 && blinkSegments }"
+          ></span>
+        </div>
         <div class="trm-blind">
           <strong>{{ blindText }}</strong>
           <span v-if="anteText">{{ anteText }}</span>
+          <span v-if="activeBounty" class="trm-bounty">本级赏金 {{ formatBounty(activeBounty) }}</span>
+          <span v-else-if="stopReentry" class="trm-bounty is-note">停止复活</span>
         </div>
         <p class="trm-next">下一级 {{ nextText }}</p>
         <div class="trm-timer-foot">
@@ -637,6 +858,109 @@ onBeforeUnmount(() => {
         {{ connectionError }}
         <button type="button" class="trm-link-button" @click="connect">重试</button>
       </p>
+
+      <section class="trm-section">
+        <header class="trm-section-head">
+          <h2>模式与方案</h2>
+          <span>{{ libraryMode.name }}</span>
+        </header>
+        <div class="trm-mode-list">
+          <button
+            v-for="mode in library.modes"
+            :key="mode.id"
+            type="button"
+            class="trm-mode"
+            :class="{ 'is-active': mode.id === library.activeModeId }"
+            :disabled="busy"
+            @click="switchLibraryMode(mode.id)"
+          >
+            {{ mode.name }}<small>{{ mode.schemes.length }}</small>
+          </button>
+          <button type="button" class="trm-mode is-add" :disabled="busy" @click="addingMode = !addingMode">+ 模式</button>
+        </div>
+        <div v-if="addingMode" class="trm-inline-add">
+          <input v-model="modeDraft" maxlength="20" placeholder="新模式名称" />
+          <button type="button" class="trm-primary" :disabled="busy" @click="confirmAddMode">新增</button>
+          <button type="button" :disabled="busy" @click="addingMode = false">取消</button>
+        </div>
+        <div class="trm-scheme-list">
+          <div
+            v-for="scheme in libraryMode.schemes"
+            :key="scheme.id"
+            class="trm-scheme"
+            :class="{ 'is-active': scheme.id === library.activeSchemeId }"
+          >
+            <button
+              type="button"
+              class="trm-scheme-main"
+              :disabled="busy"
+              @click="switchLibraryScheme(library.activeModeId, scheme.id)"
+            >
+              <strong>{{ scheme.name }}</strong>
+              <small>{{ schemeSummary(scheme) }}</small>
+            </button>
+            <template v-if="pendingDeleteScheme === scheme.id">
+              <button type="button" class="trm-scheme-confirm" :disabled="busy" @click="confirmDeleteScheme(scheme.id)">确认</button>
+              <button type="button" class="trm-scheme-cancel" @click="pendingDeleteScheme = ''">取消</button>
+            </template>
+            <button
+              v-else
+              type="button"
+              class="trm-scheme-remove"
+              :disabled="busy || libraryMode.schemes.length <= 1"
+              aria-label="删除方案"
+              @click="pendingDeleteScheme = scheme.id"
+            >
+              ×
+            </button>
+          </div>
+        </div>
+        <div v-if="addingScheme" class="trm-inline-add">
+          <input v-model="schemeDraft" maxlength="30" placeholder="新方案名称" />
+          <button type="button" class="trm-primary" :disabled="busy" @click="confirmAddScheme">新增</button>
+          <button type="button" :disabled="busy" @click="addingScheme = false">取消</button>
+        </div>
+        <button v-else type="button" class="trm-wide" :disabled="busy" @click="addingScheme = true">
+          + 新增方案（复制当前方案）
+        </button>
+        <p class="trm-hint">方案保存在手机本地，切换后立即下发大屏；级别细节可在赛事控制台编辑。</p>
+      </section>
+
+      <section class="trm-section">
+        <header class="trm-section-head"><h2>今日幸运手牌</h2><span>开始前选择</span></header>
+        <div class="trm-lucky-form">
+          <label v-for="(slot, index) in luckyDraft" :key="index">
+            <span>第 {{ index + 1 }} 张</span>
+            <div>
+              <select :value="slot.rank" :disabled="busy" @change="setLuckyRank(index, $event)">
+                <option value="">点数</option>
+                <option v-for="rank in CARD_RANKS" :key="rank" :value="rank">{{ rank }}</option>
+              </select>
+              <select :value="slot.suit" :disabled="busy" @change="setLuckySuit(index, $event)">
+                <option v-for="suit in CARD_SUITS" :key="suit.value" :value="suit.value">
+                  {{ suit.glyph }} {{ suit.label }}
+                </option>
+              </select>
+            </div>
+          </label>
+        </div>
+        <div v-if="luckyCards.length" class="trm-lucky-preview">
+          <span
+            v-for="(card, index) in luckyCards"
+            :key="`${card.rank}-${card.suit}-${index}`"
+            class="trm-lucky-card"
+            :class="[suitIsRed(card.suit) ? 'is-red' : 'is-black', `is-${index}`]"
+          >
+            <strong>{{ card.rank }}</strong>
+            <em>{{ suitGlyph(card.suit) }}</em>
+          </span>
+        </div>
+        <div class="trm-grid is-2">
+          <button type="button" :disabled="busy" @click="randomLuckyHand">随机抽取</button>
+          <button type="button" :disabled="busy || !luckyCards.length" @click="clearLuckyHand">清除</button>
+        </div>
+        <p class="trm-hint">选中的手牌会同步显示在大屏右上角。</p>
+      </section>
 
       <section class="trm-section">
         <header class="trm-section-head"><h2>计时</h2><span>{{ connectionLabel }}</span></header>
@@ -1317,5 +1641,625 @@ onBeforeUnmount(() => {
 
 .trm-foot p {
   margin: 3px 0;
+}
+/* ===== ScaleBar black / white / red remote theme ===== */
+.trm-page {
+  background:
+    radial-gradient(420px 220px at 50% 0%, rgba(225, 6, 0, 0.1), transparent 70%),
+    radial-gradient(380px 240px at 50% 100%, rgba(225, 6, 0, 0.06), transparent 72%),
+    #040404;
+  color: #f5f5f5;
+}
+
+.trm-head {
+  background: linear-gradient(180deg, #040404 80%, rgba(4, 4, 4, 0));
+}
+
+.trm-brand-mark {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  background: linear-gradient(160deg, #ff3b30, #9c0500);
+  -webkit-mask: url("/scalebar-mark.svg") center / contain no-repeat;
+  mask: url("/scalebar-mark.svg") center / contain no-repeat;
+  filter: drop-shadow(0 0 10px rgba(225, 6, 0, 0.5));
+}
+
+.trm-icon-button {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: #fff;
+}
+
+.trm-head-copy p {
+  color: #8c8c8c;
+}
+
+.trm-head-copy h1 {
+  color: #fff;
+}
+
+.trm-connection {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: #9a9a9a;
+}
+
+.trm-connection.is-online {
+  border-color: rgba(225, 6, 0, 0.45);
+  background: rgba(225, 6, 0, 0.12);
+  color: #ff8d88;
+}
+
+.trm-connection.is-error {
+  border-color: rgba(225, 6, 0, 0.35);
+  background: rgba(225, 6, 0, 0.08);
+  color: #ff5f5f;
+}
+
+.trm-landing {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: linear-gradient(160deg, rgba(32, 32, 32, 0.55), rgba(6, 6, 6, 0.8));
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.45);
+}
+
+.trm-eyebrow {
+  color: #ff2b2b;
+}
+
+.trm-landing h2 {
+  color: #fff;
+}
+
+.trm-landing p {
+  color: #9a9a9a;
+}
+
+.trm-primary,
+.trm-grid button,
+.trm-wide,
+.trm-search button {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03));
+  color: #f2f2f2;
+}
+
+.trm-primary,
+.trm-grid button.trm-primary {
+  border-color: rgba(255, 100, 100, 0.65);
+  background: linear-gradient(180deg, #ff3b30, #d20800 62%, #a50600);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(70, 0, 0, 0.5);
+  box-shadow: 0 10px 24px rgba(225, 6, 0, 0.28);
+}
+
+.trm-primary:active {
+  background: linear-gradient(180deg, #ff5147, #b40600);
+}
+
+.trm-page button:disabled {
+  opacity: 0.4;
+}
+
+.trm-scope {
+  color: #8c8c8c !important;
+}
+
+.trm-timer-card {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background:
+    radial-gradient(420px 240px at 50% -10%, rgba(225, 6, 0, 0.16), transparent 68%),
+    linear-gradient(160deg, #141414, #060606);
+  color: #fff;
+  box-shadow:
+    0 18px 46px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(225, 6, 0, 0.08);
+}
+
+.trm-timer-card.is-break {
+  background:
+    radial-gradient(420px 240px at 50% -10%, rgba(225, 6, 0, 0.12), transparent 68%),
+    linear-gradient(160deg, #161616, #070707);
+}
+
+.trm-timer-card.is-paused {
+  border-color: rgba(225, 6, 0, 0.5);
+}
+
+.trm-timer-head {
+  color: #9a9a9a;
+}
+
+.trm-timer-id {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.trm-timer-id > span {
+  overflow: hidden;
+  color: #f0f0f0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trm-timer-id small {
+  flex: none;
+  padding: 2px 7px;
+  border: 1px solid rgba(225, 6, 0, 0.45);
+  border-radius: 999px;
+  background: rgba(225, 6, 0, 0.12);
+  color: #ff8d88;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.trm-rescan {
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  background: transparent !important;
+  color: #9a9a9a !important;
+}
+
+.trm-level {
+  color: #ff5f5f;
+}
+
+.trm-clock {
+  color: #fff;
+  font-family: "Segoe UI", "Helvetica Neue", Arial, "Noto Sans SC", sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  text-shadow: 0 0 40px rgba(225, 6, 0, 0.2);
+}
+
+.trm-progress {
+  display: flex;
+  gap: 2px;
+  width: 100%;
+  height: 8px;
+  margin: 10px 0 8px;
+}
+
+.trm-progress span {
+  flex: 1;
+  height: 100%;
+  border-radius: 2px;
+  background: #272727;
+}
+
+.trm-progress span.lit {
+  background: #e10600;
+}
+
+.trm-progress span.next-out {
+  background: #ff2b2b;
+  box-shadow: 0 0 10px rgba(225, 6, 0, 0.6);
+  animation: trm-next-out 1.15s ease-in-out infinite;
+}
+
+.trm-progress span.next-out:last-child {
+  background: #ff2b2b;
+}
+
+.trm-blind strong {
+  color: #fff;
+}
+
+.trm-blind > span {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: #d8d8d8;
+}
+
+.trm-blind .trm-bounty {
+  border-color: rgba(225, 6, 0, 0.5);
+  background: rgba(225, 6, 0, 0.14);
+  color: #ff8d88;
+}
+
+.trm-blind .trm-bounty.is-note {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: #8c8c8c;
+}
+
+.trm-next {
+  color: #8c8c8c;
+}
+
+.trm-timer-foot {
+  border-top-color: rgba(255, 255, 255, 0.08);
+  color: #8c8c8c;
+}
+
+.trm-timer-stats {
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+
+.trm-timer-stats span {
+  color: #8c8c8c;
+}
+
+.trm-timer-stats strong {
+  color: #fff;
+}
+
+.trm-section {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: linear-gradient(160deg, rgba(26, 26, 26, 0.55), rgba(6, 6, 6, 0.8));
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.28);
+}
+
+.trm-section-head h2 {
+  color: #fff;
+}
+
+.trm-section-head h2::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-right: 7px;
+  background: #e10600;
+  box-shadow: 0 0 10px rgba(225, 6, 0, 0.7);
+}
+
+.trm-section-head > span {
+  color: #8c8c8c;
+}
+
+.trm-page input,
+.trm-page textarea,
+.trm-lucky-form select,
+.trm-inline-add input {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.35);
+  color: #f5f5f5;
+}
+
+.trm-page input::placeholder,
+.trm-page textarea::placeholder,
+.trm-inline-add input::placeholder {
+  color: #5f5f5f;
+}
+
+.trm-page input:focus,
+.trm-page textarea:focus,
+.trm-lucky-form select:focus,
+.trm-inline-add input:focus {
+  border-color: rgba(255, 43, 43, 0.6);
+  outline: none;
+}
+
+.trm-fields label,
+.trm-field-block {
+  color: #8c8c8c;
+}
+
+.trm-wide.is-ghost {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: transparent;
+  color: #d8d8d8;
+}
+
+.trm-alert {
+  border-color: rgba(225, 6, 0, 0.35);
+  background: rgba(225, 6, 0, 0.1);
+  color: #ff8d88;
+}
+
+.trm-link-button {
+  color: #ff5f5f;
+}
+
+.trm-search button {
+  color: #f2f2f2;
+}
+
+.trm-member-list {
+  border-color: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.trm-member {
+  border-color: rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.02);
+  color: #f2f2f2;
+}
+
+.trm-member.is-selected {
+  border-color: rgba(225, 6, 0, 0.55);
+  background: linear-gradient(90deg, rgba(225, 6, 0, 0.18), rgba(225, 6, 0, 0.04));
+}
+
+.trm-member-copy strong {
+  color: #fff;
+}
+
+.trm-member-copy small {
+  color: #8c8c8c;
+}
+
+.trm-member-check {
+  color: #8c8c8c;
+}
+
+.trm-member.is-selected .trm-member-check {
+  color: #ff8d88;
+}
+
+.trm-avatar {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: linear-gradient(160deg, rgba(225, 6, 0, 0.16), rgba(8, 8, 8, 0.9));
+  color: #fff;
+}
+
+.trm-chips {
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+
+.trm-chip {
+  border-color: rgba(225, 6, 0, 0.4);
+  background: rgba(225, 6, 0, 0.12);
+  color: #ff8d88;
+}
+
+.trm-empty {
+  color: #8c8c8c;
+}
+
+.trm-hint,
+.trm-inline-error {
+  color: #8c8c8c;
+}
+
+.trm-inline-error {
+  color: #ff5f5f;
+}
+
+.trm-foot {
+  color: #8c8c8c;
+}
+
+.trm-mode-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+
+.trm-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 6px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.03);
+  color: #d8d8d8;
+  font-size: 12px;
+}
+
+.trm-mode small {
+  color: #8c8c8c;
+  font-size: 9px;
+}
+
+.trm-mode.is-active {
+  border-color: rgba(255, 43, 43, 0.6);
+  background: linear-gradient(180deg, rgba(225, 6, 0, 0.26), rgba(225, 6, 0, 0.1));
+  color: #fff;
+}
+
+.trm-mode.is-add {
+  border-style: dashed;
+  color: #ff5f5f;
+}
+
+.trm-scheme-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.trm-scheme {
+  display: flex;
+  align-items: stretch;
+  gap: 5px;
+  padding: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.022);
+}
+
+.trm-scheme.is-active {
+  border-color: rgba(225, 6, 0, 0.45);
+  background: linear-gradient(90deg, rgba(225, 6, 0, 0.16), rgba(225, 6, 0, 0.03));
+}
+
+.trm-scheme-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: 7px 9px;
+  border: 0;
+  background: transparent;
+  color: #f2f2f2;
+  text-align: left;
+}
+
+.trm-scheme-main strong {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trm-scheme-main small {
+  overflow: hidden;
+  color: #8c8c8c;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trm-scheme-remove {
+  flex: none;
+  width: 36px;
+  min-height: 40px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #8c8c8c;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.trm-scheme-remove:active {
+  background: rgba(225, 6, 0, 0.18);
+  color: #ff5f5f;
+}
+
+.trm-scheme-confirm,
+.trm-scheme-cancel {
+  flex: none;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #8c8c8c;
+  font-size: 11px;
+}
+
+.trm-scheme-confirm {
+  border-color: rgba(225, 6, 0, 0.5);
+  background: rgba(225, 6, 0, 0.18);
+  color: #ff8d88;
+}
+
+.trm-inline-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+
+.trm-inline-add input {
+  flex: 1;
+  min-width: 150px;
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.trm-inline-add button {
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #f2f2f2;
+  font-size: 12px;
+}
+
+.trm-lucky-form {
+  display: grid;
+  gap: 8px;
+}
+
+.trm-lucky-form label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: #8c8c8c;
+  font-size: 12px;
+}
+
+.trm-lucky-form label > div {
+  display: flex;
+  gap: 6px;
+}
+
+.trm-lucky-form select {
+  min-width: 86px;
+  min-height: 36px;
+  padding: 6px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.trm-lucky-preview {
+  display: flex;
+  gap: 9px;
+  margin: 12px 0 10px;
+}
+
+.trm-lucky-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 76px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 6px;
+  background: linear-gradient(158deg, #fffdf7, #e8e3d8);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.45);
+  color: #101010;
+}
+
+.trm-lucky-card.is-red {
+  color: #d20800;
+}
+
+.trm-lucky-card.is-0 {
+  transform: rotate(-6deg);
+}
+
+.trm-lucky-card.is-1 {
+  transform: rotate(5deg) translateY(3px);
+}
+
+.trm-lucky-card strong {
+  position: absolute;
+  top: 5px;
+  left: 6px;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.trm-lucky-card em {
+  font-size: 25px;
+  font-style: normal;
+  line-height: 1;
+}
+
+@keyframes trm-next-out {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trm-progress span.next-out {
+    animation: none;
+  }
 }
 </style>

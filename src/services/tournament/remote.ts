@@ -1,5 +1,6 @@
 import { basisHttp } from "@/utils/http"
 import { getToken } from "@/utils/auth"
+import type { LuckyCard } from "./model"
 
 export const REMOTE_SCENE = "admin.tournament"
 export const REMOTE_KEYS = {
@@ -16,6 +17,7 @@ export type RemoteEntrySummary = {
   ante?: number
   anteType?: string
   durationSec: number
+  bounty?: number
   label?: string
 }
 
@@ -37,7 +39,7 @@ export type RemoteState = {
   extraMs: number
   configId: string
   configName: string
-  mode: "SNG" | "MTT"
+  mode: string
   levelNumber: number
   levelCount: number
   isBreak: boolean
@@ -49,7 +51,8 @@ export type RemoteState = {
   playersRemaining: number
   prizePool: number
   paidPlaces: number
-  roster: Array<{ id: string; name: string }>
+  roster: Array<{ id: string; name: string; avatarUrl?: string }>
+  luckyHand?: LuckyCard[]
   announcement: string
   lastCommandId: string
   scheduleDurationSec: number
@@ -59,6 +62,7 @@ export type RemoteConfig = {
   id?: string
   name?: string
   subtitle?: string
+  mode?: string
   currency?: string
   prizePerEntry?: number
   guaranteedPrize?: number
@@ -88,6 +92,7 @@ export type RemoteCommandType =
   | "setRoster"
   | "setConfig"
   | "setAnnouncement"
+  | "setLuckyHand"
   | "setEntries"
   | "setPlayers"
   | "handForHandOn"
@@ -101,6 +106,7 @@ export type RemoteCommandPayload = {
   roster?: RemoteRosterMember[]
   config?: RemoteConfig
   announcement?: string
+  luckyHand?: LuckyCard[]
   entries?: number
   players?: number
 }
