@@ -1,265 +1,223 @@
 ---
 name: "Texas Holdem Poker H5"
-description: "無鳞现场服务员使用的移动端运营界面，强调清晰状态、低误操作和克制质感。"
+description: "無鳞现场服务员的移动端运营界面：暗色无边框、列表优先、圆形图标按钮、白色激活胶囊与悬浮图标 Dock。"
 colors:
-  ink: "#111111"
-  ink-deep: "#050505"
-  canvas: "#ffffff"
-  page-soft: "#f7f7f8"
-  surface-soft: "#fafafb"
-  menu-paper: "#f8f8f7"
-  success: "#135c43"
-  danger: "#ba1e35"
-  gold: "#d8c786"
-  progress-gold: "#d7c078"
-  badge-brown: "#70501f"
-  focus-blue: "#002fa7"
+  ink: "#f2faf6"
+  ink-deep: "#ffffff"
+  ink-soft: "#9bb5aa"
+  ink-faint: "#618074"
+  canvas: "#07110e"
+  canvas-deep: "#040908"
+  surface: "#0e1c18"
+  surface-strong: "#12241f"
+  surface-2: "#162b25"
+  surface-3: "#1c3830"
+  active: "#7df2ba"
+  active-ink: "#04160f"
+  success: "#7df2ba"
+  danger: "#ff6b7a"
+  warning: "#f0c674"
+  divider: "rgba(190,255,225,0.09)"
+  accent-mint: "#7df2ba"
+  accent-emerald: "#35c98c"
+  accent-teal: "#2fb9a0"
+  accent-amber: "#f0c674"
 typography:
   display:
-    fontFamily: "'Helvetica Neue', Helvetica, Arial, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
-    fontSize: "clamp(48px, 13vw, 64px)"
-    fontWeight: 900
-    lineHeight: 0.9
-    letterSpacing: "0"
-  headline:
-    fontFamily: "'Helvetica Neue', Helvetica, Arial, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
-    fontSize: "clamp(22px, 6.1vw, 30px)"
-    fontWeight: 900
-    lineHeight: 1
-    letterSpacing: "0"
+    fontFamily: "'Inter', 'SF Pro Text', -apple-system, 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', ui-sans-serif, system-ui, sans-serif"
+    fontSize: "clamp(30px, 8.8vw, 38px)"
+    fontWeight: 700
+    lineHeight: 1.05
+    letterSpacing: "-0.03em"
   title:
-    fontFamily: "'Helvetica Neue', Helvetica, Arial, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
-    fontSize: "16px"
-    fontWeight: 900
-    lineHeight: 1.1
-    letterSpacing: "0"
+    fontFamily: "'Inter', 'SF Pro Text', -apple-system, 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', ui-sans-serif, system-ui, sans-serif"
+    fontSize: "17px"
+    fontWeight: 600
+    lineHeight: 1.3
+    letterSpacing: "-0.01em"
   body:
-    fontFamily: "'Helvetica Neue', Helvetica, Arial, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
-    fontSize: "12px"
-    fontWeight: 800
-    lineHeight: 1.45
+    fontFamily: "'Inter', 'SF Pro Text', -apple-system, 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', ui-sans-serif, system-ui, sans-serif"
+    fontSize: "13px"
+    fontWeight: 400
+    lineHeight: 1.6
     letterSpacing: "0"
   label:
-    fontFamily: "'Helvetica Neue', Helvetica, Arial, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
-    fontSize: "10px"
-    fontWeight: 900
-    lineHeight: 1.2
-    letterSpacing: "0"
-  input:
-    fontFamily: "'Helvetica Neue', Helvetica, Arial, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
-    fontSize: "16px"
-    fontWeight: 800
+    fontFamily: "'Inter', 'SF Pro Text', -apple-system, 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', ui-sans-serif, system-ui, sans-serif"
+    fontSize: "9.5px"
+    fontWeight: 500
     lineHeight: 1.4
+    letterSpacing: "0.16em"
+  input:
+    fontFamily: "'Inter', 'SF Pro Text', -apple-system, 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', ui-sans-serif, system-ui, sans-serif"
+    fontSize: "16px"
+    fontWeight: 400
+    lineHeight: 1.5
     letterSpacing: "0"
 rounded:
-  xs: "4px"
-  sm: "6px"
-  md: "8px"
+  xs: "12px"
+  sm: "16px"
+  md: "20px"
+  lg: "24px"
+  xl: "28px"
   pill: "999px"
   circle: "50%"
 spacing:
-  xxs: "3px"
-  xs: "6px"
-  sm: "8px"
-  md: "12px"
-  lg: "16px"
-  xl: "20px"
-  page-edge: "clamp(12px, 4vw, 20px)"
-  page-edge-tight: "clamp(7px, 2.4vw, 11px)"
-  page-gap: "clamp(9px, 3vw, 15px)"
-  touch-size: "clamp(34px, 9.6vw, 42px)"
-  tabbar-link-height: "clamp(48px, 12vw, 58px)"
+  page-edge: "clamp(16px, 4.8vw, 22px)"
+  page-gap: "clamp(12px, 3.4vw, 16px)"
+  row-padding: "14px"
+  touch-size: "clamp(40px, 11vw, 46px)"
+  dock-link-height: "clamp(50px, 12.4vw, 56px)"
 components:
+  icon-button:
+    backgroundColor: "{colors.surface-2}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.circle}"
+    size: "40px"
   button-primary:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.canvas}"
-    typography: "{typography.label}"
-    rounded: "{rounded.md}"
-    padding: "0 12px"
-    height: "42px"
+    backgroundColor: "{colors.active}"
+    textColor: "{colors.active-ink}"
+    typography: "{typography.title}"
+    rounded: "{rounded.pill}"
+    height: "54px"
   button-secondary:
-    backgroundColor: "{colors.canvas}"
+    backgroundColor: "{colors.surface-2}"
     textColor: "{colors.ink}"
-    typography: "{typography.body}"
-    rounded: "{rounded.md}"
-    padding: "0 12px"
-    height: "34px"
-  button-pill:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.canvas}"
-    typography: "{typography.label}"
     rounded: "{rounded.pill}"
-    padding: "0 10px"
-    height: "28px"
-  field-search:
-    backgroundColor: "{colors.page-soft}"
-    textColor: "{colors.ink}"
-    typography: "{typography.input}"
-    rounded: "{rounded.md}"
-    padding: "0 12px"
-    height: "42px"
+    height: "40px"
+  filter-active:
+    backgroundColor: "{colors.active}"
+    textColor: "{colors.active-ink}"
+    rounded: "{rounded.pill}"
+  list-row:
+    layout: "图标 + 主文案 + 次文案 + 右侧箭头"
+    backgroundColor: "transparent"
+    divider: "1px {colors.divider}"
+    iconSize: "40px"
   surface-card:
-    backgroundColor: "{colors.surface-soft}"
+    backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.md}"
-    padding: "12px"
-  status-success:
-    backgroundColor: "{colors.success}"
-    textColor: "{colors.canvas}"
-    typography: "{typography.label}"
+    rounded: "{rounded.lg}"
+    border: "0"
+    shadow: "none"
+  floating-dock:
+    backgroundColor: "rgba(26,26,26,0.9)"
+    activeBackground: "{colors.active}"
+    activeTextColor: "{colors.active-ink}"
     rounded: "{rounded.pill}"
-    padding: "0 8px"
-    height: "24px"
-  status-danger:
-    backgroundColor: "{colors.danger}"
-    textColor: "{colors.canvas}"
-    typography: "{typography.label}"
-    rounded: "{rounded.pill}"
-    padding: "0 8px"
-    height: "24px"
-  bottom-tab:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.ink}"
-    typography: "{typography.body}"
-    height: "{spacing.tabbar-link-height}"
+    height: "{spacing.dock-link-height}"
 ---
 
 # Design System: Texas Holdem Poker H5
 
 ## 1. Overview
 
-**Creative North Star: "吧台账本"**
+**Creative North Star: "祖母绿暗室"**
 
-这套界面像一册放在吧台旁、随时能被服务员翻开的运营账本：黑白底色建立确定性，少量墨绿、酒红和金色只在状态、进度和品牌辅助位出现。它不是管理驾驶舱，也不是赌场娱乐界面；它服务于营业现场的连续动作，帮助服务员在小屏幕上确认对象、读懂状态、减少误操作。
+界面像一张暗色的聊天列表：顶部是大号粗体标题，右手边一圈圆形图标按钮；下面是一条条无边框的列表行，用间距、深浅和发丝分割线区分；底部是一枚悬浮的图标 Dock，当前页只用一个白色圆形点亮。没有描边卡片，没有高光渐变，也没有厚重的阴影——层级靠留白、圆角和材质深浅完成。
 
-视觉系统的主语是“当前要处理的事情”。页面以固定移动端高度、底部 Tab、紧凑卡片、步骤条、时间线和底部结算栏组织信息。字体统一使用系统无衬线，靠 800-900 的重字重建立可扫读层级；圆角克制在 8px，只有标签、进度条和图标容器使用胶囊或圆形。
+这次重构的重点是**布局、按钮、卡片、无边框与圆角阴影**，不是配色。所有页面统一为“标题 → 快捷操作/筛选胶囊 → 列表行 → 悬浮 Dock”的结构；卡片只在需要承载一组独立信息时出现，且必须无边框、大圆角、平铺。
 
 **Key Characteristics:**
-- 高对比黑白基础，服务员在暗光或移动中也能快速读到关键文字。
-- 8px 卡片圆角和 999px 胶囊标签并存，区分容器与状态控件。
-- 状态色稀有且功能化：墨绿表示通过、完成、有效；酒红表示待处理、风险、驳回；金色表示桌位进度和品牌温度。
-- 页面密度偏高，但每个操作区必须保持明确的门店、桌位、会员或工单上下文。
-- 动效只服务状态反馈，常见时长 140-220ms，不做装饰性入场。
+- 无边框：卡片、面板、输入框全部用背景色区分，不使用 1px 描边。
+- 列表优先：设置、个人服务、门店、会员、消息都使用“图标 + 文案 + 箭头”的列表行。
+- 圆形按钮：页头动作、返回、刷新、图标入口都是 40px 圆形填充按钮。
+- 胶囊控件：筛选、步骤、主按钮、Dock 激活态都是全圆角。
+- 大标题：页面标题 30–38px、700 字重、负字距；卡片标题 17px/600。
+- 阴影克制：只有悬浮 Dock、弹层和底部结算使用柔和深阴影。
+- 氛围色：冷蓝/紫背景光、分组卡的渐变色、按类别着色的圆形图标，避免整屏只有黑与白。
 
-## 2. Colors
+## 2. Layout
 
-整体是克制的黑白运营界面，状态色只在服务流程需要判断的地方出现。
+### 页面骨架
+1. **标题行**：`返回/标题/右侧动作` 或 `大标题 + 圆形图标按钮`。
+2. **快捷操作**：2–4 个无边框操作块，或横向胶囊筛选。
+3. **列表行**：图标（40px 圆形）+ 主文案 + 次文案 + 右侧时间/金额/箭头；行与行之间 1px 发丝线，行本身无背景。
+4. **分组卡片**：仅在“最新订单 / 表单 / 结算”等独立信息块使用，圆角 24，背景 `surface`，无边框无阴影。
+5. **悬浮 Dock**：左右 14px、底部 12px 的胶囊，内含四个图标项；当前项图标放进白色圆形，文字转白。
 
-### Primary
-- **墨黑主墨** (`ink`): 主按钮、激活标签、底部 Tab 激活态、关键图标和主要文字使用。它是系统的默认行动色，不是装饰色。
-- **深墨标题** (`ink-deep`): 大标题、卡片标题和高优先级数字使用，和主墨接近但更沉，适合承担视觉锚点。
+### 首页
+- 顶部：`無鳞` 30px 粗体 + 右侧两个圆形图标按钮（消息、设置）。
+- 问候行：56px 圆形字母头像 + “欢迎回来，姓名” + 副标题。
+- 快捷操作：2 个无边框大卡（开台、核验），图标 42px 圆形，标题 18px。
+- 门店行：40px 圆形图标 + 门店名/营业时间 + 状态胶囊。
+- 服务行：存积分、存取酒，图标左置 + 文案 + 右箭头。
+- 最新订单：24px 圆角无边框卡片，标签 + 标题 + 时间 + 箭头。
 
-### Secondary
-- **存续墨绿** (`success`): 已通过、已完成、有效、可继续等正向状态使用。它不应用作普通品牌装饰。
-- **待审酒红** (`danger`): 待审核、驳回、错误、风险提醒和关键数量徽标使用。它必须配文字，不单独依赖颜色传达风险。
-- **吧台金** (`gold` / `progress-gold`): 桌位进度、轻量选中背景和品牌温度使用。金色只做低面积辅助，不能变成大面积主题色。
+### 我的
+- 72px 圆形字母头像（無）+ 右侧“我的主页”胶囊。
+- 姓名 30–36px 粗体。
+- “我的服务”分组标题 + 9 条列表行，图标 40px 圆形，右箭头，发丝分割线。
 
-### Tertiary
-- **焦点蓝** (`focus-blue`): 键盘焦点轮廓的技术色。它只用于可访问性焦点，不参与品牌配色。
-- **数量棕** (`badge-brown`): 购物车数量徽标的辅助色，只在需要和黑色主按钮分离的小面积徽标上使用。
+### 订单 / 点单 / 积分 / 存酒 / 消息 / 设置
+- 统一使用大标题 + 数据行/筛选胶囊 + 无边框卡片。
+- 统计数字不再放在盒子里，而是“数字 + 标签”横向排列，用上下发丝线分段。
+- 空状态使用一块 28px 圆角的 `surface` 面板 + 白色胶囊主按钮。
 
-### Neutral
-- **白色画布** (`canvas`): 绝大多数页面、表单、弹层和底部导航的基础背景。
-- **冷白底层** (`page-soft`): 根背景和输入底色，提供比纯白更柔和的层次。
-- **雾白卡面** (`surface-soft`): 首页快捷卡、订单卡和会员卡的主表面色。
-- **菜单纸面** (`menu-paper`): 点单区域的轻暖白，只在菜单工作流里作为局部纸面感。
+## 3. Colors
 
-### Named Rules
-**The ≤10% Status Rule.** 墨绿、酒红和金色合计不应占据任一屏超过约 10% 的视觉面积；它们的稀缺性让状态更可信。
+虽然本次重点不是配色，系统仍保持暗色基调，并用少量氛围色制造层次：
 
-**The No Casino Rule.** 禁止把红、金、黑组合成赌场感。红是风险/待处理，金是进度/温度，黑是行动/结构。
+- **画布** (`canvas` #121212): 页面底色。
+- **卡面** (`surface` #1a1a1a): 卡片、面板、输入框、列表分组。
+- **抬高面** (`surface-2` #262626): 圆形图标按钮、次级胶囊、内嵌块。
+- **薄荷激活** (`active` #7df2ba + `active-ink` #04160f): 主按钮、激活筛选、Dock 当前项、头像字母。大按钮使用 `#9af7c8 → #35c98c` 渐变并带绿色柔光。
+- **文字** (`ink` #f2faf6 / `ink-soft` #9bb5aa / `ink-faint` #618074): 冷白主文案、灰绿次文案、暗绿元数据。
+- **氛围色**: 薄荷 `#7df2ba`、祖母绿 `#35c98c`、青绿 `#2fb9a0`、琥珀 `#f0c674`；用于背景光、卡片渐变、分类图标与状态。
+- **语义色**: 成功 `#6ee7b7`、风险 `#ff6b81`、金额/进度 `#f0c674`。
 
-## 3. Typography
+**The No Border Rule.** 任何卡片、输入框、按钮都不加描边；需要分隔时只用 `rgba(255,255,255,0.07)` 的发丝线。
 
-**Display Font:** Helvetica Neue / system-ui stack  
-**Body Font:** Helvetica Neue / system-ui stack  
-**Label/Mono Font:** 无独立等宽字体；所有数据和标签继续使用同一系统无衬线。
+**The One Bright Rule.** 一屏只允许一个高亮薄荷面（主按钮、激活胶囊或 Dock 当前项），其余保持深祖母绿。
 
-**Character:** 字体系统是单一家族、高字重、零字距的移动端工具语言。它不追求编辑感，而追求扫读、确认和现场可靠性。
+## 4. Typography
 
-### Hierarchy
-- **Display** (900, `clamp(48px, 13vw, 64px)`, 0.9): 只用于登录品牌字样，不进入日常操作页。
-- **Headline** (900, `clamp(22px, 6.1vw, 30px)`, 1): 页面主标题、订单/工单概览标题使用。
-- **Title** (900, `16px`, 1.1): 面板标题、步骤标题、卡片主标题使用。
-- **Body** (800, `12px`, 1.45): 卡片描述、订单明细、消息正文使用。长正文应保持 65-75ch 内，移动端卡片文本优先截断或换行。
-- **Label** (900, `9-11px`, 1.2): 状态标签、字段名、英文辅助词和小型元数据使用。允许大写英文，但不要加字距。
-- **Input** (800, `16px`, 1.4): 所有输入控件至少 16px，避免移动浏览器自动放大。
+**Font:** Inter / SF Pro Text / PingFang SC（单一无衬线）
 
-### Named Rules
-**The Heavy Means Useful Rule.** 900 字重只给对象名、金额、状态和主操作；不要把所有辅助说明都加粗到同等优先级。
+- **Display** 700, `clamp(30px, 8.8vw, 38px)`, -0.03em：页面标题、登录品牌。
+- **Title** 600, `17px`：卡片标题、分组标题、按钮。
+- **Body** 400, `13px`：描述、明细、消息正文。
+- **Label** 500, `9.5px`, 0.16em 大写：英文眉标、状态、字段名。
+- **Number** 600：金额、统计数字。
 
-**The No Tracking Rule.** 新增标签和标题的 `letter-spacing` 必须保持 `0`。现有少数大字距英文可以逐步收敛，不能扩展成新模式。
+**The Title Is the Anchor Rule.** 每页只允许一个 30px 以上的标题；卡片内标题不超过 18px。
 
-## 4. Elevation
+## 5. Buttons
 
-系统使用混合层次：普通页面靠白色/冷白色分层，卡片用很轻的阴影和 1px 细边界，弹层和底部栏使用更高的阴影与背景模糊。阴影服务于触控层级，不服务装饰。
+- **Primary:** 薄荷渐变胶囊 `#9af7c8 → #35c98c` + 深墨文字，高 54px（表单）/44px（页内），600 字重，带绿色柔光。
+- **Secondary:** `surface-2` 胶囊 + 浅色文字，无边框。
+- **Icon Button:** 40px 圆形，`surface-2` 背景；返回、刷新、消息、设置全部使用同一规格。
+- **Dock:** 图标项 34px 圆形；当前项薄荷渐变实心 + 深色图标，其余透明 + 灰绿图标。
+- **Press:** `scale(0.98)`，150ms。
 
-### Shadow Vocabulary
-- **Card Lift** (`0 12px 24px rgba(17, 17, 17, 0.042), inset 0 1px 0 rgba(255, 255, 255, 0.9)`): 常规列表卡、设置项、消息卡使用。
-- **Panel Lift** (`0 14px 28px rgba(17, 17, 17, 0.052), inset 0 1px 0 rgba(255, 255, 255, 0.94)`): 表单面板、步骤面板和浮动票据使用。
-- **Modal Lift** (`0 22px 52px rgba(17, 17, 17, 0.22)`): 弹层、扫码面板和关键确认层使用。
-- **Bottom Bar Lift** (`0 -10px 24px rgba(17, 17, 17, 0.045)`): 底部导航、底部购物车栏使用。
+## 6. Cards & Lists
 
-### Named Rules
-**The Functional Lift Rule.** 阴影只表达层级、浮动、弹层或可操作状态。普通内容不要为了“高级感”叠加更深阴影。
+- **List Row:** `display:grid; grid-template-columns:40px 1fr auto;` 内边距 14px，行底 1px 发丝线；无背景、无圆角、无阴影。
+- **Group Card:** 背景为半透明玻璃（见下），圆角 24，内边距 16–20，无边框。
+- **Floating Glass:** 所有卡片、面板、弹层统一使用 `rgba(15,36,29,0.5)` 半透明底 + `blur(24px) saturate(155%)`；叠加斜向高光 `linear-gradient(135deg, rgba(255,255,255,.17), transparent)`、顶部内高光 `inset 0 1px 0 rgba(228,255,244,.26)`、内描边 `inset 0 0 0 1px rgba(190,255,225,.1)` 和悬浮阴影 `0 26px 52px -24px rgba(0,0,0,.86)`，让卡片像浮在绿色光场上的玻璃片。
+- **Floating Surface:** Dock、弹层、底部结算使用 `0 24px 56px rgba(0,0,0,0.62)` 阴影；普通卡片不使用阴影。
+- **Dialogs / Sheets:** 背景 `#1b1b1b`，圆角 28，无边框；遮罩 `rgba(0,0,0,0.62)` + 8px 模糊。
 
-**The Blur With Purpose Rule.** `backdrop-filter` 只允许用于底部栏、浮层、对话框和需要压住背景的操作面板；不要把所有卡片都做成装饰性玻璃。
+## 7. Motion
 
-## 5. Components
+- **底部导航切换（约 420ms）**：选中项背后是一枚薄荷渐变胶囊。切换时胶囊前沿先出发、后沿延迟 56ms 再跟上，中途被拉长、高度压缩到约 0.82，随后用欠阻尼弹簧（微回弹）停稳；新选中的图标先缩到 0.72 再弹到 1.16 后回落；文字颜色 300ms 渐变。
+- **页面内容**：沿点击方向轻推 16px 淡入（420ms，`cubic-bezier(0.22,1,0.36,1)`），不保留位移。
+- **底部弹窗**：弹簧从底部升起（约 400–450ms），同时 `.app-layout` 缩放到 0.92、圆角 30px、压暗退后一步；支持拖拽顶部把手/标题区：上拖带 0.18 阻尼（最多 44px），下拖超过 1/3 或速度超过 650px/s 甩出即关闭，否则弹簧回弹；关闭时背景同步恢复。
+- 按压：`scale(0.98)`。
+- 激活切换：背景与文字 180ms；不做循环动画。
+- 尊重 `prefers-reduced-motion`：胶囊切换与页面推入退化为瞬时完成。
 
-### Buttons
-- **Shape:** 默认轻弧矩形 (8px)。筛选、状态和小型文本按钮可使用胶囊 (999px)。图标按钮使用圆形 (50%)。
-- **Primary:** 墨黑背景 (`ink`) + 白字 (`canvas`)，高度 42-48px，字重 900，通常配 14-18px 图标。
-- **Hover / Focus:** 移动端以 active/disabled 为主；键盘焦点使用 `1px rgba(0, 47, 167, 0.34)` 外轮廓。桌面 hover 不应改变布局尺寸。
-- **Secondary / Ghost:** 白色或透明背景、墨黑文字、8px 圆角；用于返回、刷新、重新选择、查看详情等低风险动作。
-
-### Chips
-- **Style:** 999px 胶囊，10-11px 高字重标签。默认灰底黑字，激活态黑底白字。
-- **State:** 成功态使用墨绿底白字，风险态使用酒红底白字，弱状态使用浅灰底深灰字。状态标签必须配文本。
-
-### Cards / Containers
-- **Corner Style:** 默认 8px，禁止新增长到 24px 以上的卡片圆角。
-- **Background:** 以白色和雾白卡面为主；可用轻透明白色覆盖移动端背景。
-- **Shadow Strategy:** 常规卡片使用 Card Lift；可点卡片和面板使用 Panel Lift；普通信息分组可以只用边界和背景。
-- **Border:** 1px 黑色低透明边界为默认。不要新建大于 1px 的彩色侧边条作为状态表达。
-- **Internal Padding:** 小卡 8-12px，面板 12-16px，首页大卡最多 16px。
-
-### Inputs / Fields
-- **Style:** 输入高度不低于 42px，文本 16px，8px 圆角，浅灰或白色背景，1px 低透明边框。
-- **Focus:** 边框加深或使用全局焦点轮廓。焦点不能只靠阴影表达。
-- **Error / Disabled:** 错误使用酒红文字和明确错误文案；禁用态降低透明度但保留可读文字。
-
-### Navigation
-- **Style:** 底部 Tab 固定在底部，白色 96% 背景、顶部细边界、轻阴影和 18px 背景模糊。Tab 主标签 14px/900，副标签 9px/900。
-- **Active State:** 激活态文字变墨黑并增加 18px x 2px 黑色短横线。不要使用大面积彩色导航背景。
-- **Mobile Treatment:** 页面底部必须为 Tab 和安全区预留空间；键盘打开时隐藏底部导航和浮动操作条。
-
-### Step Flows
-- **Style:** 步骤块使用数字圆点、8px 面板、明确 active/complete/locked 状态。当前步骤用黑色，完成步骤用墨绿，锁定步骤用浅灰。
-- **Behavior:** 步骤推进必须保持当前会员、菜品、数量或工单状态可见，避免用户在提交前失去上下文。
-
-### Timeline / Orders
-- **Style:** 订单和工单使用时间线、状态点、卡片详情和状态标签组合。状态必须同时有色彩、文本和位置。
-- **Future Rule:** 不要继续扩展 4px 彩色侧边条；新设计应优先使用状态点、完整边界色、标签或图标来表达状态。
-
-### Dialogs / Sheets
-- **Style:** 对话框使用白色面板、8px 圆角、Modal Lift、背景遮罩和明确关闭按钮。底部 Sheet 顶部可保留 8px 8px 0 0 圆角。
-- **Behavior:** 关键操作对话框必须有取消和确认两个清楚动作；扫码、结算、退菜、审核等流程不能只靠点击遮罩退出。
-
-## 6. Do's and Don'ts
+## 8. Do's and Don'ts
 
 ### Do:
-- **Do** 保持黑白为主，墨绿、酒红、金色只用于状态、进度和少量品牌辅助。
-- **Do** 在每个提交动作附近展示门店、桌位、会员、订单或工单上下文。
-- **Do** 使用 8px 作为默认卡片、输入、面板和按钮圆角。
-- **Do** 让状态同时通过文字、颜色和位置表达，尤其是待审核、已通过、已驳回、已完成。
-- **Do** 给输入控件保持 16px 字号，给常用触控目标保持约 42px 以上高度。
-- **Do** 把失败、空状态和权限受限写成下一步动作，而不只是“暂无数据”。
+- **Do** 用“大标题 + 圆形图标按钮”开始每一页。
+- **Do** 把重复入口做成无边框列表行，用发丝线分隔。
+- **Do** 用 24–28px 圆角与纯背景色区分层级。
+- **Do** 让激活态变成薄荷胶囊/薄荷圆形，其余保持深祖母绿。
+- **Do** 在列表行右侧保留箭头、时间或金额，形成扫读锚点。
 
 ### Don't:
-- **Don't** 做成“通用企业后台”或“密集的公司管理系统”；页面应服务现场动作，不服务管理报表感。
-- **Don't** 做成“装饰性的赌场主题 App”；禁止扑克牌/筹码/霓虹赌桌符号化装饰。
-- **Don't** 新增大于 1px 的彩色 `border-left` / `border-right` 作为卡片状态条。
-- **Don't** 新增 `repeating-linear-gradient(...)` 条纹背景；已有纹理视为历史样式，触及时优先收敛。
-- **Don't** 使用渐变文字、过度玻璃拟态、超大圆角卡片或宽模糊阴影来制造“高级感”。
-- **Don't** 只靠颜色表达审核、错误、支付、退菜等关键状态。
+- **Don't** 给卡片加 1px 描边或厚重阴影。
+- **Don't** 把每一块信息都做成卡片；优先列表行。
+- **Don't** 使用渐变、辉光、衬线字体或彩色大面积底。
+- **Don't** 在一屏放两个以上的高亮薄荷面。
+- **Don't** 用装饰性图片替代关键状态文字。

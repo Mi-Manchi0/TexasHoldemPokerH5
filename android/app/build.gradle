@@ -8,6 +8,7 @@ if (releaseKeystorePropertiesFile.exists()) {
 
 android {
     compileSdkVersion rootProject.ext.compileSdkVersion
+    buildToolsVersion "34.0.0"
     defaultConfig {
         applicationId "com.texasholdempoker.h5"
         minSdkVersion rootProject.ext.minSdkVersion

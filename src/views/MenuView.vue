@@ -3,6 +3,7 @@ import {
   PlusCircleOutlined,
 } from '@ant-design/icons-vue'
 import { message } from 'ant-design-vue'
+import { useBottomSheet } from '@/hooks/useBottomSheet'
 import {
   ChevronRight,
   Check,
@@ -1160,6 +1161,11 @@ const closeCheckoutSheet = () => {
   isCheckoutSheetOpen.value = false
 }
 
+const checkoutSheet = useBottomSheet({
+  close: closeCheckoutSheet,
+  sheetSelector: '.menu-checkout-sheet',
+})
+
 const selectCheckoutPaymentMethod = (method: CheckoutPaymentMethod) => {
   checkoutPaymentMethod.value = method
 }
@@ -1346,6 +1352,8 @@ const checkoutSelectedTable = async () => {
         </button>
       </footer>
 
+      <Teleport to="body">
+      <Transition :css="false" @enter="checkoutSheet.onEnter" @leave="checkoutSheet.onLeave">
       <section
         v-if="isCheckoutSheetOpen"
         class="menu-checkout-overlay"
@@ -1355,6 +1363,7 @@ const checkoutSelectedTable = async () => {
         @click.self="closeCheckoutSheet"
       >
         <div class="menu-checkout-sheet">
+          <span class="sheet-grabber" aria-hidden="true"></span>
           <header class="menu-checkout-head">
             <div>
               <span>{{ seatTitle }}</span>
@@ -1435,6 +1444,8 @@ const checkoutSelectedTable = async () => {
           </footer>
         </div>
       </section>
+      </Transition>
+      </Teleport>
 
       <section
         v-if="pendingCancelTableItem"

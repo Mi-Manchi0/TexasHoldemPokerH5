@@ -13,6 +13,8 @@ import {
 	UploadOutlined,
 } from "@ant-design/icons-vue"
 import { message } from "ant-design-vue"
+import { useBottomSheet } from "@/hooks/useBottomSheet"
+import { Bell, Settings } from "lucide-vue-next"
 import QrScanner from "qr-scanner"
 import {
 	computed,
@@ -1943,6 +1945,15 @@ const closeScopePicker = () => {
 	isScopePickerOpen.value = false
 }
 
+const businessClosingSheet = useBottomSheet({
+	close: closeBusinessClosing,
+	sheetSelector: ".business-closing-sheet",
+})
+const scopePickerSheet = useBottomSheet({
+	close: closeScopePicker,
+	sheetSelector: ".scope-picker-sheet",
+})
+
 const selectScope = (merchantId?: string, storeId?: string) => {
 	if (!merchantId || !storeId) return
 
@@ -1974,6 +1985,23 @@ const selectScope = (merchantId?: string, storeId?: string) => {
 			<div class="home-wordmark">
 				<span>WULIN SCALE</span>
 				<strong>無鳞</strong>
+			</div>
+
+			<div class="home-topbar-actions">
+				<RouterLink
+					class="home-icon-button"
+					:to="{ name: 'messages' }"
+					aria-label="消息"
+				>
+					<Bell />
+				</RouterLink>
+				<RouterLink
+					class="home-icon-button"
+					:to="{ name: 'settings' }"
+					aria-label="设置"
+				>
+					<Settings />
+				</RouterLink>
 			</div>
 		</section>
 
@@ -2411,6 +2439,7 @@ const selectScope = (merchantId?: string, storeId?: string) => {
 		</section>
 
 		<Teleport to="body">
+			<Transition :css="false" @enter="businessClosingSheet.onEnter" @leave="businessClosingSheet.onLeave">
 			<section
 				v-if="isBusinessClosingOpen"
 				class="table-picker-overlay business-closing-overlay"
@@ -2420,6 +2449,7 @@ const selectScope = (merchantId?: string, storeId?: string) => {
 				@click.self="closeBusinessClosing"
 			>
 				<div class="business-closing-sheet">
+					<span class="sheet-grabber" aria-hidden="true"></span>
 					<header class="table-picker-head business-closing-head">
 						<div>
 							<p>BUSINESS CLOSE</p>
@@ -2790,6 +2820,7 @@ const selectScope = (merchantId?: string, storeId?: string) => {
 					</section>
 				</div>
 			</section>
+		</Transition>
 		</Teleport>
 
 		<section class="home-mini-grid" aria-label="服务入口">
@@ -2970,6 +3001,7 @@ const selectScope = (merchantId?: string, storeId?: string) => {
 		/>
 
 		<Teleport to="body">
+			<Transition :css="false" @enter="scopePickerSheet.onEnter" @leave="scopePickerSheet.onLeave">
 			<section
 				v-if="isScopePickerOpen"
 				class="table-picker-overlay home-scope-picker-overlay"
@@ -2979,6 +3011,7 @@ const selectScope = (merchantId?: string, storeId?: string) => {
 				@click.self="closeScopePicker"
 			>
 				<div class="table-picker-sheet scope-picker-sheet">
+					<span class="sheet-grabber" aria-hidden="true"></span>
 					<header class="table-picker-head">
 						<div>
 							<p>ORGANIZATION</p>
@@ -3077,6 +3110,7 @@ const selectScope = (merchantId?: string, storeId?: string) => {
 					</div>
 				</div>
 			</section>
+		</Transition>
 		</Teleport>
 	</main>
 </template>

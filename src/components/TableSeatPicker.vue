@@ -8,6 +8,7 @@ import {
   type GetApiOrderV1TableSessionsResponse,
   type GetApiTableV1TablesResponse,
 } from '@/services/basis/basis'
+import { useBottomSheet } from '@/hooks/useBottomSheet'
 import { useOrgScopeStore } from '@/stores/orgScope'
 import { useTableSeatStore, type TableSeatSelection } from '@/stores/tableSeat'
 
@@ -395,6 +396,11 @@ const closeTablePicker = () => {
   emit('update:open', false)
 }
 
+const tablePickerSheet = useBottomSheet({
+  close: closeTablePicker,
+  sheetSelector: '.table-picker-sheet',
+})
+
 const selectSeat = (seat: TableSeat) => {
   if (!seat.selectable) return
 
@@ -467,6 +473,11 @@ watch(
 
 <template>
   <Teleport to="body">
+    <Transition
+      :css="false"
+      @enter="tablePickerSheet.onEnter"
+      @leave="tablePickerSheet.onLeave"
+    >
     <section
       v-if="props.open"
       class="table-picker-overlay"
@@ -476,6 +487,7 @@ watch(
       @click.self="closeTablePicker"
     >
       <div class="table-picker-sheet">
+      <span class="sheet-grabber" aria-hidden="true"></span>
       <header class="table-picker-head">
         <div>
           <p>OPEN TABLE</p>
@@ -549,5 +561,6 @@ watch(
       </footer>
       </div>
     </section>
+    </Transition>
   </Teleport>
 </template>

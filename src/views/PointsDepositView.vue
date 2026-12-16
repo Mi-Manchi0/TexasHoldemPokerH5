@@ -9,6 +9,7 @@ import {
   WalletOutlined,
 } from '@ant-design/icons-vue'
 import { message } from 'ant-design-vue'
+import { useBottomSheet } from '@/hooks/useBottomSheet'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import {
@@ -1155,6 +1156,11 @@ function closeWithdrawDetails() {
   withdrawDetailsOpen.value = false
 }
 
+const withdrawSheet = useBottomSheet({
+  close: closeWithdrawDetails,
+  sheetSelector: '.points-withdraw-dialog',
+})
+
 function toggleDepositDetails() {
   if (!selectedMemberId.value) {
     message.warning('请先选择会员')
@@ -1623,6 +1629,8 @@ onBeforeUnmount(() => {
       </article>
     </section>
 
+    <Teleport to="body">
+    <Transition :css="false" @enter="withdrawSheet.onEnter" @leave="withdrawSheet.onLeave">
     <section
       v-if="withdrawDetailsOpen"
       class="points-withdraw-dialog-overlay"
@@ -1635,6 +1643,7 @@ onBeforeUnmount(() => {
         aria-modal="true"
         aria-label="当日积分提取工单明细"
       >
+        <span class="sheet-grabber" aria-hidden="true"></span>
         <header class="points-withdraw-dialog-head">
           <div>
             <span>WITHDRAW TICKETS</span>
@@ -1703,5 +1712,7 @@ onBeforeUnmount(() => {
         </footer>
       </article>
     </section>
+    </Transition>
+    </Teleport>
   </main>
 </template>
